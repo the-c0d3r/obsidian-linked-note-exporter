@@ -4,10 +4,16 @@ export class LinkExtractor {
 	private static decodeLinkPath(path: string): string {
 		try {
 			return decodeURI(path);
-		} catch (error) {
-			// A literal percent sign in a file name need not be a URI escape.
-			if (error instanceof URIError) return path;
-			throw error;
+		} catch {
+			// A literal percent sign in a file name need not be a URI escape:
+			// decode the valid escapes and keep everything else as written.
+			return path.replace(/(%[0-9A-Fa-f]{2})+/g, (run) => {
+				try {
+					return decodeURI(run);
+				} catch {
+					return run;
+				}
+			});
 		}
 	}
 

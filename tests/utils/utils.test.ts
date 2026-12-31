@@ -17,6 +17,20 @@ describe("FileUtils", () => {
 			expect(links.map((link) => link.linkText)).toEqual(paths);
 		});
 
+		it("decodes valid escapes in a link that also has a literal percent sign", () => {
+			const content =
+				"[a](100% done%20v2.md#top) ![b](50%25%20off.png) [c](a%2.md)";
+			const paths = ["100% done v2.md", "50% off.png", "a%2.md"];
+			expect(LinkExtractor.getLinkedPaths(content)).toEqual(paths);
+			const links = LinkExtractor.extractLinksFromContent(content);
+			expect(links.map((link) => link.linkText)).toEqual(paths);
+			expect(links.map((link) => link.position)).toEqual([
+				0,
+				content.indexOf("!["),
+				content.indexOf("[c]"),
+			]);
+		});
+
 		it("should extract standard markdown links", () => {
 			const content = "[[Note 1]] and [[Note 2]]";
 			const result = LinkExtractor.getLinkedPaths(content);
