@@ -4,7 +4,6 @@ import ExportPlugin from "../../ExportPlugin";
 
 export interface ExportSettingsContext {
 	plugin: ExportPlugin;
-	contentEl: HTMLElement;
 	currentLinkDepth: number;
 	defaultZipSetting: boolean;
 	defaultkeepFolderStructureSetting: boolean;
@@ -14,8 +13,8 @@ export interface ExportSettingsContext {
 	parentMap: Map<string, Set<string>>;
 	depthMap: Map<string, number>;
 	sourceFile: TFile;
-	recalculateFiles: () => Promise<void>;
-	renderFileList: (container: HTMLElement) => void;
+	/** Called after a setting that changes which files are listed */
+	onSettingsChanged: () => Promise<void>;
 }
 
 export class ExportSettingsSection {
@@ -84,15 +83,7 @@ export class ExportSettingsSection {
 
 			if (newDepth !== this.context.currentLinkDepth) {
 				this.context.currentLinkDepth = newDepth;
-				void this.context.recalculateFiles().then(() => {
-					const fileListContainer = this.context.contentEl.querySelector(
-						".export-file-list",
-					) as HTMLElement;
-					if (fileListContainer) {
-						fileListContainer.empty();
-						this.context.renderFileList(fileListContainer);
-					}
-				});
+				void this.context.onSettingsChanged();
 			}
 		};
 	}
@@ -122,15 +113,7 @@ export class ExportSettingsSection {
 			this.context.plugin.settings.ignoreTags.join(", ");
 
 		const handleInput = () => {
-			void this.context.recalculateFiles().then(() => {
-				const fileListContainer = this.context.contentEl.querySelector(
-					".export-file-list",
-				) as HTMLElement;
-				if (fileListContainer) {
-					fileListContainer.empty();
-					this.context.renderFileList(fileListContainer);
-				}
-			});
+			void this.context.onSettingsChanged();
 		};
 
 		this.ignoreFoldersInput.addEventListener("input", handleInput);
@@ -223,15 +206,7 @@ export class ExportSettingsSection {
 
 		// Recalculate files when backlinks toggle changes
 		this.includeBacklinksToggle.addEventListener("change", () => {
-			void this.context.recalculateFiles().then(() => {
-				const fileListContainer = this.context.contentEl.querySelector(
-					".export-file-list",
-				) as HTMLElement;
-				if (fileListContainer) {
-					fileListContainer.empty();
-					this.context.renderFileList(fileListContainer);
-				}
-			});
+			void this.context.onSettingsChanged();
 		});
 	}
 

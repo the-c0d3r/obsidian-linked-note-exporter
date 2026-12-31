@@ -27,6 +27,7 @@ export class ExportConfirmationModal extends Modal {
 	private exportService: ExportService;
 	private statsEl?: HTMLElement;
 	private selectedCountEl?: HTMLElement;
+	private fileListEl?: HTMLElement;
 
 	constructor(
 		app: App,
@@ -64,7 +65,6 @@ export class ExportConfirmationModal extends Modal {
 		// Initialize components
 		this.settingsSection = new ExportSettingsSection({
 			plugin: this.plugin,
-			contentEl: this.contentEl,
 			currentLinkDepth: plugin.settings.linkDepth,
 			defaultZipSetting: zip,
 			defaultkeepFolderStructureSetting: folders,
@@ -74,9 +74,7 @@ export class ExportConfirmationModal extends Modal {
 			parentMap: this.parentMap,
 			depthMap: this.depthMap,
 			sourceFile: this.sourceFile,
-			recalculateFiles: this.recalculateFiles.bind(this),
-			renderFileList: (container) =>
-				this.treeComponent.render(container, this.sourceFile),
+			onSettingsChanged: () => this.refreshFileList(),
 		});
 
 		this.treeComponent = new FileTreeComponent({
@@ -135,11 +133,20 @@ export class ExportConfirmationModal extends Modal {
 		fileListHeader.createSpan({ text: "Files:" });
 		this.selectedCountEl = fileListHeader.createSpan({ cls: "file-meta" });
 
-		const fileListContainer = this.contentEl.createDiv({
+		this.fileListEl = this.contentEl.createDiv({
 			cls: "export-file-list",
 		});
 
-		this.treeComponent.render(fileListContainer, this.sourceFile);
+		this.treeComponent.render(this.fileListEl, this.sourceFile);
+	}
+
+	/** Recalculate the files to export, then redraw the file list */
+	private async refreshFileList() {
+		await this.recalculateFiles();
+		if (this.fileListEl) {
+			this.fileListEl.empty();
+			this.treeComponent.render(this.fileListEl, this.sourceFile);
+		}
 	}
 
 	private createButtons() {
