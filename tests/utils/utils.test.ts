@@ -9,6 +9,14 @@ import path from "path";
 
 describe("FileUtils", () => {
 	describe("getLinkedPaths", () => {
+		it("keeps literal percent signs without losing later links", () => {
+			const content = "[stats](100%.md#total) ![plot](my%20plot.png)";
+			const paths = ["100%.md", "my plot.png"];
+			expect(LinkExtractor.getLinkedPaths(content)).toEqual(paths);
+			const links = LinkExtractor.extractLinksFromContent(content);
+			expect(links.map((link) => link.linkText)).toEqual(paths);
+		});
+
 		it("should extract standard markdown links", () => {
 			const content = "[[Note 1]] and [[Note 2]]";
 			const result = LinkExtractor.getLinkedPaths(content);
