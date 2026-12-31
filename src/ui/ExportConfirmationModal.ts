@@ -79,7 +79,6 @@ export class ExportConfirmationModal extends Modal {
 
 		this.treeComponent = new FileTreeComponent({
 			app: this.app,
-			plugin: this.plugin,
 			getFilesToExport: () => this.filesToExport,
 			getFilteredFiles: () => this.filteredFiles,
 			getFileCheckboxes: () => this.fileCheckboxes,

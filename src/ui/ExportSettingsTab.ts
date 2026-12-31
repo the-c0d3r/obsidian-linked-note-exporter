@@ -4,11 +4,9 @@ import ExportPlugin from "../ExportPlugin";
 
 export class ExportSettingsTab extends PluginSettingTab {
 	plugin: ExportPlugin;
-	app: App;
 
 	constructor(app: App, plugin: ExportPlugin) {
 		super(app, plugin);
-		this.app = app;
 		this.plugin = plugin;
 	}
 

@@ -1,11 +1,9 @@
 import { TFile, App } from "obsidian";
 import { FilterUtils } from "../../utils/filter-utils";
 import { FilteredFile } from "../../types";
-import ExportPlugin from "../../ExportPlugin";
 
 export interface FileTreeContext {
 	app: App;
-	plugin: ExportPlugin;
 	getFilesToExport: () => Map<string, TFile>;
 	getFilteredFiles: () => Map<string, FilteredFile>;
 	getFileCheckboxes: () => Map<string, HTMLInputElement>;
@@ -24,7 +22,7 @@ export class FileTreeComponent {
 
 	render(container: HTMLElement, sourceFile: TFile) {
 		this.visitedPaths.clear();
-		this.renderTreeRecursive(container, sourceFile.path, 0, [], true);
+		this.renderTreeRecursive(container, sourceFile.path, 0);
 		this.context.updateSourceInfo();
 	}
 
@@ -43,8 +41,6 @@ export class FileTreeComponent {
 		container: HTMLElement,
 		filePath: string,
 		depth: number,
-		indentGuides: string[],
-		isLastChild: boolean,
 	) {
 		if (this.visitedPaths.has(filePath)) return;
 		this.visitedPaths.add(filePath);
@@ -63,15 +59,7 @@ export class FileTreeComponent {
 		}
 		if (!file) return;
 
-		this.createTreeNode(
-			container,
-			file,
-			depth,
-			indentGuides,
-			isFiltered,
-			isLastChild,
-			filteredItem?.reason,
-		);
+		this.createTreeNode(container, file, depth, isFiltered);
 
 		const children = this.context.getChildrenMap().get(filePath);
 		if (children && children.size > 0) {
@@ -86,22 +74,8 @@ export class FileTreeComponent {
 					.filter(Boolean) as TFile[],
 			);
 
-			// Prepare guides for children
-			const childGuides = [...indentGuides];
-
-			if (depth > 0) {
-				childGuides.push(isLastChild ? "  " : "│ ");
-			}
-
-			sortedChildren.forEach((child, index) => {
-				const childIsLast = index === sortedChildren.length - 1;
-				this.renderTreeRecursive(
-					container,
-					child.path,
-					depth + 1,
-					childGuides,
-					childIsLast,
-				);
+			sortedChildren.forEach((child) => {
+				this.renderTreeRecursive(container, child.path, depth + 1);
 			});
 		}
 	}
@@ -110,10 +84,7 @@ export class FileTreeComponent {
 		container: HTMLElement,
 		file: TFile,
 		depth: number,
-		_indentGuides: string[],
 		isFiltered: boolean,
-		_isLastChild: boolean,
-		_filterReason?: string,
 	) {
 		const item = container.createDiv({
 			cls: `file-tree-item${isFiltered ? " filtered" : ""}`,
