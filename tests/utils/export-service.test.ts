@@ -124,7 +124,11 @@ describe("ExportService export layout", () => {
 			]);
 
 			await runExport(
-				[makeFile("Note.md"), makeFile("Deep.md"), makeFile("Other.md")],
+				[
+					makeFile("Note.md"),
+					makeFile("Deep.md"),
+					makeFile("Other.md"),
+				],
 				{
 					useHeaderHierarchy: true,
 					headerMap,
@@ -169,14 +173,11 @@ describe("ExportService export layout", () => {
 				["Images/pic.png", [["Section B"]]],
 			]);
 
-			await runExport(
-				[makeFile("Note.md"), makeFile("Images/pic.png")],
-				{
-					useHeaderHierarchy: true,
-					headerMap,
-					sourceFileName: "Source",
-				},
-			);
+			await runExport([makeFile("Note.md"), makeFile("Images/pic.png")], {
+				useHeaderHierarchy: true,
+				headerMap,
+				sourceFileName: "Source",
+			});
 
 			expect(await listFiles(tempDir)).toEqual([
 				"Source/Section A/Note.md",
@@ -214,9 +215,9 @@ describe("ExportService export layout", () => {
 			await runExport([makeFile("One/Same.md"), makeFile("Two/Same.md")]);
 
 			expect(await listFiles(tempDir)).toEqual(["Same.md"]);
-			expect(await fs.readFile(path.join(tempDir, "Same.md"), "utf8")).toBe(
-				"second",
-			);
+			expect(
+				await fs.readFile(path.join(tempDir, "Same.md"), "utf8"),
+			).toBe("second");
 		});
 
 		it("puts a file linked before the first heading directly under the source folder", async () => {
@@ -281,7 +282,11 @@ describe("ExportService export layout", () => {
 			]);
 
 			await runExport(
-				[makeFile("Note.md"), makeFile("Deep.md"), makeFile("Other.md")],
+				[
+					makeFile("Note.md"),
+					makeFile("Deep.md"),
+					makeFile("Other.md"),
+				],
 				{
 					createZip: true,
 					useHeaderHierarchy: true,
@@ -321,9 +326,12 @@ describe("ExportService export layout", () => {
 			contents["One/Same.md"] = "first";
 			contents["Two/Same.md"] = "second";
 
-			await runExport([makeFile("One/Same.md"), makeFile("Two/Same.md")], {
-				createZip: true,
-			});
+			await runExport(
+				[makeFile("One/Same.md"), makeFile("Two/Same.md")],
+				{
+					createZip: true,
+				},
+			);
 
 			expect(await zipEntries()).toEqual(["Same.md"]);
 			expect(await zipText("Same.md")).toBe("second");
@@ -363,7 +371,9 @@ describe("ExportService export layout", () => {
 
 			await runExport([makeFile("A.md"), makeFile("B.md")]);
 
-			expect(Notice).toHaveBeenCalledWith("Successfully exported 2 files!");
+			expect(Notice).toHaveBeenCalledWith(
+				"Successfully exported 2 files!",
+			);
 		});
 
 		it("shows a notice instead of throwing when the export fails", async () => {

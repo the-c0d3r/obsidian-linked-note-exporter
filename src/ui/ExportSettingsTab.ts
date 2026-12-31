@@ -134,14 +134,16 @@ export class ExportSettingsTab extends PluginSettingTab {
 			.setName(name)
 			.setDesc(desc)
 			.addToggle((toggle) =>
-				toggle.setValue(this.plugin.settings[key]).onChange(async (value) => {
-					this.plugin.settings[key] = value;
-					if (value && turnsOff) {
-						this.plugin.settings[turnsOff] = false;
-					}
-					await this.plugin.saveSettings();
-					if (turnsOff) this.display(); // Refresh to show updated toggle states
-				}),
+				toggle
+					.setValue(this.plugin.settings[key])
+					.onChange(async (value) => {
+						this.plugin.settings[key] = value;
+						if (value && turnsOff) {
+							this.plugin.settings[turnsOff] = false;
+						}
+						await this.plugin.saveSettings();
+						if (turnsOff) this.display(); // Refresh to show updated toggle states
+					}),
 			);
 	}
 }

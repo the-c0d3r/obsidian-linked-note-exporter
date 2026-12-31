@@ -24,8 +24,7 @@ type ElectronDialog = {
 
 export class ExportService {
 	private app: App;
-	private directoryPickerPromise: Promise<ExportTarget | null> | null =
-		null;
+	private directoryPickerPromise: Promise<ExportTarget | null> | null = null;
 
 	constructor(app: App) {
 		this.app = app;

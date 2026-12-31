@@ -178,7 +178,9 @@ export class ExportConfirmationModal extends Modal {
 		} catch (error) {
 			// console.error removed for compliance
 			new Notice(
-				`Failed to open directory picker: ${error instanceof Error ? error.message : String(error)}`,
+				`Failed to open directory picker: ${
+					error instanceof Error ? error.message : String(error)
+				}`,
 				5000,
 			);
 			return; // Don't close modal on error
@@ -194,7 +196,9 @@ export class ExportConfirmationModal extends Modal {
 			headerMap = await this.buildHeaderMap();
 		} catch (error) {
 			new Notice(
-				`Export failed: ${error instanceof Error ? error.message : String(error)}`,
+				`Export failed: ${
+					error instanceof Error ? error.message : String(error)
+				}`,
 				5000,
 			);
 			return; // Don't close modal on error

@@ -122,7 +122,9 @@ describe("ExportSettingsTab", () => {
 	});
 
 	it("saves the skip lists as trimmed, non-empty entries", async () => {
-		await control("Folders to skip").onChangeHandler!(" Templates, Archive ,, ");
+		await control("Folders to skip").onChangeHandler!(
+			" Templates, Archive ,, ",
+		);
 		await control("Tags to skip").onChangeHandler!("#draft,  #personal/* ");
 
 		expect(plugin.settings.ignoreFolders).toEqual(["Templates", "Archive"]);
@@ -135,7 +137,8 @@ describe("ExportSettingsTab", () => {
 		plugin.settings.zipOutput = true;
 		const before = Setting.instances.length;
 
-		await currentSettings().get("Reset to Defaults")!.controls[0].onClickHandler!();
+		await currentSettings().get("Reset to Defaults")!.controls[0]
+			.onClickHandler!();
 
 		expect(plugin.settings).toEqual(DEFAULT_SETTINGS);
 		expect(plugin.settings).not.toBe(DEFAULT_SETTINGS);

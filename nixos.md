@@ -56,9 +56,10 @@ ldd .obsidian-cache/electron-chromedriver/linux-x64/*/chromedriver | grep 'not f
 ```
 
 Common causes:
-- **Missing shared libraries** → run `nixos-patch.sh`
-- **SIGTRAP with old installer** → set `installerVersion: "latest"` in `wdio.conf.mts`
-- **32-bit libxcb picked up** → the script uses `NIX_LDFLAGS` which selects the correct 64-bit paths
+
+-   **Missing shared libraries** → run `nixos-patch.sh`
+-   **SIGTRAP with old installer** → set `installerVersion: "latest"` in `wdio.conf.mts`
+-   **32-bit libxcb picked up** → the script uses `NIX_LDFLAGS` which selects the correct 64-bit paths
 
 ## Chrome Flags
 

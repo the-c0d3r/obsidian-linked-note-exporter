@@ -178,9 +178,15 @@ export class FileTreeComponent {
 		if (tags.length > 0) {
 			const tagContainer = wrapper.createDiv({ cls: "file-tags" });
 			tags.forEach((tag) => {
-				const tagEl = tagContainer.createSpan({ cls: "tag", text: tag });
+				const tagEl = tagContainer.createSpan({
+					cls: "tag",
+					text: tag,
+				});
 				// Use FileUtils for reliable matching (handles wildcards like /*)
-				if (isFiltered && FilterUtils.matchesIgnore(tag, this.ignoreTags)) {
+				if (
+					isFiltered &&
+					FilterUtils.matchesIgnore(tag, this.ignoreTags)
+				) {
 					tagEl.addClass("tag-ignored");
 				}
 			});
