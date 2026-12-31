@@ -58,6 +58,12 @@ describe("FileUtils", () => {
 			expect(result).toEqual(["path/to/file with spaces.md"]);
 		});
 
+		it("should collapse a link and an embed of the same file into one path", () => {
+			const content = "[[Note]] ![[Note]] [t](a.md) ![i](a.md)";
+			const result = LinkExtractor.getLinkedPaths(content);
+			expect(result).toEqual(["Note", "a.md"]);
+		});
+
 		it("should return unique paths", () => {
 			const content = "[[Note 1]] and [[Note 1]]";
 			const result = LinkExtractor.getLinkedPaths(content);

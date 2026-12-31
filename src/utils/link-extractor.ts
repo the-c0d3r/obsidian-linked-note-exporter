@@ -7,29 +7,27 @@ export class LinkExtractor {
 	static getLinkedPaths(content: string): string[] {
 		const links = new Set<string>();
 
-		const mdLinks = content.match(/\[\[([^\]]+?)\]\]/g) || [];
-		const embeds = content.match(/!\[\[([^\]]+?)\]\]/g) || [];
+		// WikiLinks: [[link]] also matches the link part of an embed ![[link]]
+		const wikiLinks = content.match(/\[\[([^\]]+?)\]\]/g) || [];
 
-		// Match standard markdown links: [text](path) or ![text](path)
+		// Match standard markdown links: [text](path), which also matches the link
+		// part of an image embed ![text](path)
 		// Also support angle bracket syntax: [text](<path>) or ![text](<path>)
 		// Capture group 2 is the path (with optional angle brackets)
 		const standardLinks = Array.from(
 			content.matchAll(/\[([^\]]*)\]\(<?([^>)]+)>?\)/g),
 		);
-		const standardEmbeds = Array.from(
-			content.matchAll(/!\[([^\]]*)\]\(<?([^>)]+)>?\)/g),
-		);
 
 		// Process WikiLinks
-		[...mdLinks, ...embeds].forEach((link) => {
-			const clean = link.replace(/!\[\[|\[\[|\]\]/g, "");
+		wikiLinks.forEach((link) => {
+			const clean = link.replace(/\[\[|\]\]/g, "");
 			// Extract filename: split by | for alias, then by # for anchor
 			const fileName = clean.split("|")[0].split("#")[0];
 			links.add(fileName);
 		});
 
 		// Process Markdown Links
-		[...standardLinks, ...standardEmbeds].forEach((match) => {
+		standardLinks.forEach((match) => {
 			const path = match[2];
 			// Ignore external links (protocol:// or mailto:)
 			if (path.match(/^([a-z][a-z0-9+.-]*:\/\/|mailto:)/i)) return;
