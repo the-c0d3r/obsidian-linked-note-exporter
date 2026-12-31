@@ -3,6 +3,12 @@ import { DEFAULT_SETTINGS } from "../utils/constants";
 import { FilterUtils } from "../utils/filter-utils";
 import ExportPlugin from "../ExportPlugin";
 
+type BooleanSetting =
+	| "zipOutput"
+	| "keepFolderStructure"
+	| "useHeaderHierarchy"
+	| "includeBacklinks";
+
 export class ExportSettingsTab extends PluginSettingTab {
 	plugin: ExportPlugin;
 
@@ -32,75 +38,36 @@ export class ExportSettingsTab extends PluginSettingTab {
 					}),
 			);
 
-		// ZIP Output Setting
-		new Setting(containerEl)
-			.setName("Create ZIP Archive")
-			.setDesc(
-				"Automatically compress the exported files into a single .zip file?",
-			)
-			.addToggle((toggle) =>
-				toggle
-					.setValue(this.plugin.settings.zipOutput)
-					.onChange(async (value) => {
-						this.plugin.settings.zipOutput = value;
-						await this.plugin.saveSettings();
-					}),
-			);
+		this.addToggle(
+			containerEl,
+			"Create ZIP Archive",
+			"Automatically compress the exported files into a single .zip file?",
+			"zipOutput",
+		);
 
-		// Keep Directory Structure Setting
-		new Setting(containerEl)
-			.setName("Maintain Vault Folders")
-			.setDesc(
-				"Preserve the original folder structure from your vault. (e.g. 'Project/Notes/Note.md' stays in that folder).",
-			)
-			.addToggle((toggle) =>
-				toggle
-					.setValue(this.plugin.settings.keepFolderStructure)
-					.onChange(async (value) => {
-						this.plugin.settings.keepFolderStructure = value;
-						// Mutual exclusivity: if this is enabled, disable header hierarchy
-						if (value) {
-							this.plugin.settings.useHeaderHierarchy = false;
-						}
-						await this.plugin.saveSettings();
-						this.display(); // Refresh to show updated toggle states
-					}),
-			);
+		// Folders and header groups exclude each other: enabling one disables the other
+		this.addToggle(
+			containerEl,
+			"Maintain Vault Folders",
+			"Preserve the original folder structure from your vault. (e.g. 'Project/Notes/Note.md' stays in that folder).",
+			"keepFolderStructure",
+			"useHeaderHierarchy",
+		);
 
-		// Use Header Hierarchy Setting
-		new Setting(containerEl)
-			.setName("Organize by Headers")
-			.setDesc(
-				"Create folders based on your note's headers (H1, H2, etc.) and place linked notes inside them. Useful for structured exports.",
-			)
-			.addToggle((toggle) =>
-				toggle
-					.setValue(this.plugin.settings.useHeaderHierarchy)
-					.onChange(async (value) => {
-						this.plugin.settings.useHeaderHierarchy = value;
-						// Mutual exclusivity: if this is enabled, disable keep folder structure
-						if (value) {
-							this.plugin.settings.keepFolderStructure = false;
-						}
-						await this.plugin.saveSettings();
-						this.display(); // Refresh to show updated toggle states
-					}),
-			);
+		this.addToggle(
+			containerEl,
+			"Organize by Headers",
+			"Create folders based on your note's headers (H1, H2, etc.) and place linked notes inside them. Useful for structured exports.",
+			"useHeaderHierarchy",
+			"keepFolderStructure",
+		);
 
-		// Include Backlinks Setting
-		new Setting(containerEl)
-			.setName("Include Backlinks")
-			.setDesc(
-				"Include notes that link TO this note (1 level only). These appear with a ↩️ icon in the export list.",
-			)
-			.addToggle((toggle) =>
-				toggle
-					.setValue(this.plugin.settings.includeBacklinks)
-					.onChange(async (value) => {
-						this.plugin.settings.includeBacklinks = value;
-						await this.plugin.saveSettings();
-					}),
-			);
+		this.addToggle(
+			containerEl,
+			"Include Backlinks",
+			"Include notes that link TO this note (1 level only). These appear with a ↩️ icon in the export list.",
+			"includeBacklinks",
+		);
 
 		// Ignore Folders Setting
 		new Setting(containerEl)
@@ -149,6 +116,32 @@ export class ExportSettingsTab extends PluginSettingTab {
 						await this.plugin.saveSettings();
 						this.display(); // Refresh the settings display
 					}),
+			);
+	}
+
+	/**
+	 * Add a toggle bound to a boolean setting. Turning it on also turns off
+	 * `turnsOff` and redraws the tab so both toggles show their new state.
+	 */
+	private addToggle(
+		containerEl: HTMLElement,
+		name: string,
+		desc: string,
+		key: BooleanSetting,
+		turnsOff?: BooleanSetting,
+	) {
+		new Setting(containerEl)
+			.setName(name)
+			.setDesc(desc)
+			.addToggle((toggle) =>
+				toggle.setValue(this.plugin.settings[key]).onChange(async (value) => {
+					this.plugin.settings[key] = value;
+					if (value && turnsOff) {
+						this.plugin.settings[turnsOff] = false;
+					}
+					await this.plugin.saveSettings();
+					if (turnsOff) this.display(); // Refresh to show updated toggle states
+				}),
 			);
 	}
 }
