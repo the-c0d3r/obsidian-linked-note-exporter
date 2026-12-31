@@ -174,6 +174,33 @@ describe("ExportService export layout", () => {
 			]);
 		});
 
+		it("writes binary files under their header folder", async () => {
+			contents["Note.md"] = "note";
+			binaries["Images/pic.png"] = [0, 1, 2, 250, 255];
+			const headerMap = new Map([
+				["Note.md", [["Section A"]]],
+				["Images/pic.png", [["Section B"]]],
+			]);
+
+			await runExport(
+				[makeFile("Note.md"), makeFile("Images/pic.png")],
+				{
+					useHeaderHierarchy: true,
+					headerMap,
+					sourceFileName: "Source",
+				},
+			);
+
+			expect(await listFiles(tempDir)).toEqual([
+				"Source/Section A/Note.md",
+				"Source/Section B/pic.png",
+			]);
+			const written = await fs.readFile(
+				path.join(tempDir, "Source/Section B/pic.png"),
+			);
+			expect([...written]).toEqual([0, 1, 2, 250, 255]);
+		});
+
 		it("skips a later file whose header export path is already taken", async () => {
 			contents["One/Same.md"] = "first";
 			contents["Two/Same.md"] = "second";
