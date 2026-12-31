@@ -147,12 +147,19 @@ describe("Linked Note Exporter - Comprehensive Tests", () => {
 	beforeEach(async () => {
 		currentScenario++;
 
-		// Cleanup modals
+		// Close a modal left open by a failed scenario (its Cancel button,
+		// or the close button for other modals)
 		await browser.execute(() => {
-			const modals = document.querySelectorAll(".modal-close-button");
-			modals.forEach((b: any) => b.click());
+			document
+				.querySelectorAll(
+					".modal-button-container button:not(.mod-cta), .modal-close-button",
+				)
+				.forEach((b: any) => b.click());
 		});
-		await browser.pause(800);
+		await $(".modal-container").waitForExist({
+			reverse: true,
+			timeout: 10000,
+		});
 
 		await browser.execute((id) => {
 			(window as any).setScenario(id);
@@ -175,7 +182,6 @@ describe("Linked Note Exporter - Comprehensive Tests", () => {
 			},
 			{ timeout: 10000 },
 		);
-		await browser.pause(500);
 	});
 
 	async function waitForMetadata(
@@ -220,63 +226,126 @@ describe("Linked Note Exporter - Comprehensive Tests", () => {
 				(header as HTMLElement).click();
 			}
 		});
-		await browser.pause(1000);
+		await browser.waitUntil(
+			async () =>
+				await browser.execute(
+					() => !!document.querySelector(".file-tree-item"),
+				),
+			{ timeout: 10000, timeoutMsg: "File list never rendered" },
+		);
+		await waitForSettled();
 	}
 
-	async function setSetting(
+	/**
+	 * Wait until the file list stops changing: the same rows, checkboxes and
+	 * counters for 500 ms. The modal recalculates asynchronously after every
+	 * settings change, and a finished run is only visible in the list.
+	 */
+	async function waitForSettled() {
+		let last = "";
+		let stableSince = 0;
+		await browser.waitUntil(
+			async () => {
+				const snapshot = await browser.execute(() =>
+					Array.from(
+						document.querySelectorAll(
+							".file-tree-item, .stat-item, .file-meta",
+						),
+					)
+						.map(
+							(el) =>
+								el.className +
+								el.textContent +
+								(el.querySelector("input") as HTMLInputElement)
+									?.checked,
+						)
+						.join("|"),
+				);
+				const now = Date.now();
+				if (snapshot !== last) {
+					last = snapshot;
+					stableSince = now;
+					return false;
+				}
+				return now - stableSince >= 500;
+			},
+			{
+				timeout: 15000,
+				interval: 100,
+				timeoutMsg: "File list never settled",
+			},
+		);
+	}
+
+	type SettingChange = [
 		type: "toggle" | "slider" | "input",
 		labelText: string,
 		value: any,
-	) {
+	];
+
+	/** Apply settings changes in the modal, then wait for the list to settle */
+	async function applySettings(changes: SettingChange[]) {
 		await browser.execute(
-			((t: string, label: string, val: any) => {
-				if (t === "toggle") {
-					const spans = Array.from(
-						document.querySelectorAll(".setting-item span"),
-					);
-					const span = spans.find((s) => s.textContent === label);
-					const toggle =
-						span?.parentElement?.querySelector(".toggle-switch");
-					if (toggle) {
-						const isActive = toggle.classList.contains("active");
-						if (isActive !== val) (toggle as HTMLElement).click();
-					}
-				} else if (t === "slider") {
-					const slider = document.querySelector(
-						'input[type="range"]',
-					) as HTMLInputElement;
-					if (slider) {
-						slider.value = val.toString();
-						slider.dispatchEvent(
-							new Event("input", { bubbles: true }),
+			((list: SettingChange[]) => {
+				for (const [t, label, val] of list) {
+					if (t === "toggle") {
+						const spans = Array.from(
+							document.querySelectorAll(".setting-item span"),
 						);
-						slider.dispatchEvent(
-							new Event("change", { bubbles: true }),
+						const span = spans.find((s) => s.textContent === label);
+						const toggle =
+							span?.parentElement?.querySelector(
+								".toggle-switch",
+							);
+						if (toggle) {
+							const isActive =
+								toggle.classList.contains("active");
+							if (isActive !== val)
+								(toggle as HTMLElement).click();
+						}
+					} else if (t === "slider") {
+						const slider = document.querySelector(
+							'input[type="range"]',
+						) as HTMLInputElement;
+						if (slider) {
+							slider.value = val.toString();
+							slider.dispatchEvent(
+								new Event("input", { bubbles: true }),
+							);
+							slider.dispatchEvent(
+								new Event("change", { bubbles: true }),
+							);
+						}
+					} else if (t === "input") {
+						const inputs = Array.from(
+							document.querySelectorAll('input[type="text"]'),
+						) as HTMLInputElement[];
+						const input = inputs.find((i) =>
+							i.placeholder.includes(label),
 						);
-					}
-				} else if (t === "input") {
-					const inputs = Array.from(
-						document.querySelectorAll('input[type="text"]'),
-					) as HTMLInputElement[];
-					const input = inputs.find((i) =>
-						i.placeholder.includes(label),
-					);
-					if (input) {
-						input.value = val;
-						input.dispatchEvent(
-							new Event("input", { bubbles: true }),
-						);
-						input.dispatchEvent(
-							new Event("change", { bubbles: true }),
-						);
+						if (input) {
+							input.value = val;
+							input.dispatchEvent(
+								new Event("input", { bubbles: true }),
+							);
+							input.dispatchEvent(
+								new Event("change", { bubbles: true }),
+							);
+						}
 					}
 				}
 			}) as any,
-			type,
-			labelText,
-			value,
+			changes,
 		);
-		await browser.pause(1000);
+		await waitForSettled();
+	}
+
+	async function setSetting(
+		type: SettingChange[0],
+		labelText: string,
+		value: any,
+	) {
+		await applySettings([[type, labelText, value]]);
 	}
 
 	async function isToggleActive(label: string): Promise<boolean> {
@@ -305,14 +374,15 @@ describe("Linked Note Exporter - Comprehensive Tests", () => {
 	}
 
 	async function resetAll() {
-		await setSetting("toggle", "Create ZIP", false);
-		await setSetting("toggle", "Maintain Folders", false);
-		await setSetting("toggle", "Header Groups", false);
-		await setSetting("toggle", "Backlinks ↩️", false);
-		await setSetting("slider", "", 0);
-		await setSetting("input", "Tags", "");
-		await setSetting("input", "Folders", "");
-		await browser.pause(1500);
+		await applySettings([
+			["toggle", "Create ZIP", false],
+			["toggle", "Maintain Folders", false],
+			["toggle", "Header Groups", false],
+			["toggle", "Backlinks ↩️", false],
+			["slider", "", 0],
+			["input", "Tags", ""],
+			["input", "Folders", ""],
+		]);
 	}
 
 	async function getUIFileList(): Promise<string[]> {
@@ -338,6 +408,7 @@ describe("Linked Note Exporter - Comprehensive Tests", () => {
 		} catch (e) {
 			throw new Error(`${msg}. Last UI Files: ${lastFiles.join(", ")}`);
 		}
+		await waitForSettled();
 	}
 
 	async function getExportedFiles(scenarioId: number): Promise<string[]> {
@@ -413,7 +484,6 @@ describe("Linked Note Exporter - Comprehensive Tests", () => {
 			},
 			{ timeout: 10000 },
 		);
-		await browser.pause(500);
 	}
 
 	it("Scenario 1: Default Export (Depth 0) - Only Source.md", async () => {
@@ -451,8 +521,6 @@ describe("Linked Note Exporter - Comprehensive Tests", () => {
 			(f) => f.includes("Link3.md"),
 			"UI never updated to Depth 2",
 		);
-		// Wait for async recalculateFiles to fully complete and re-render
-		await browser.pause(2000);
 		await clickExport();
 		const files = await getExportedFiles(currentScenario);
 		expect(files).toContain("Link3.md");
@@ -467,7 +535,6 @@ describe("Linked Note Exporter - Comprehensive Tests", () => {
 			"UI never updated to Depth 1",
 		);
 		await setSetting("input", "Tags", "#ignore-me");
-		await browser.pause(2000);
 		await clickExport();
 		const files = await getExportedFiles(currentScenario);
 		expect(files.some((f) => f.includes("Link2.md"))).toBe(false);
@@ -479,7 +546,6 @@ describe("Linked Note Exporter - Comprehensive Tests", () => {
 		await resetAll();
 		await setSetting("slider", "", 1);
 		await setSetting("toggle", "Header Groups", true);
-		await browser.pause(5000);
 		await clickExport();
 		const files = await getExportedFiles(currentScenario);
 		expect(files.some((f) => f.includes("Section A"))).toBe(true);
@@ -502,7 +568,6 @@ describe("Linked Note Exporter - Comprehensive Tests", () => {
 			(f) => f.includes("Backlinker.md"),
 			"UI never showed Backlinker.md",
 		);
-		await browser.pause(2000);
 		await clickExport();
 		const files = await getExportedFiles(currentScenario);
 		expect(files).toContain("Source.md");
@@ -519,7 +584,6 @@ describe("Linked Note Exporter - Comprehensive Tests", () => {
 			"UI never updated to Depth 1",
 		);
 		await setSetting("input", "Folders", "Sub");
-		await browser.pause(2000);
 		await clickExport();
 		const files = await getExportedFiles(currentScenario);
 		expect(files).toContain("Source.md");
@@ -536,7 +600,6 @@ describe("Linked Note Exporter - Comprehensive Tests", () => {
 			(f) => f.includes("Link1.md"),
 			"UI never updated to Depth 1",
 		);
-		await browser.pause(2000);
 		// Uncheck Link1.md
 		await browser.execute(() => {
 			const fileNames = Array.from(
@@ -560,7 +623,6 @@ describe("Linked Note Exporter - Comprehensive Tests", () => {
 				}
 			}
 		});
-		await browser.pause(500);
 		await clickExport();
 		const files = await getExportedFiles(currentScenario);
 		expect(files).toContain("Source.md");
@@ -580,14 +642,19 @@ describe("Linked Note Exporter - Comprehensive Tests", () => {
 				(header as HTMLElement).click();
 			}
 		});
-		await browser.pause(1000);
+		await browser.waitUntil(
+			async () =>
+				await browser.execute(
+					() => !!document.querySelector(".file-tree-item"),
+				),
+			{ timeout: 10000, timeoutMsg: "File list never rendered" },
+		);
 		await resetAll();
 		await setSetting("slider", "", 1);
 		await waitForUIUpdate(
 			(f) => f.includes("Link1.md"),
 			"Canvas export UI never showed Link1.md",
 		);
-		await browser.pause(2000);
 		await clickExport();
 		const files = await getExportedFiles(currentScenario);
 		expect(files).toContain("Canvas.canvas");
@@ -604,7 +671,6 @@ describe("Linked Note Exporter - Comprehensive Tests", () => {
 			"UI never updated to Depth 1",
 		);
 		await setSetting("toggle", "Maintain Folders", true);
-		await browser.pause(2000);
 		await clickExport();
 		const files = await getExportedFiles(currentScenario);
 		expect(files).toContain("Source.md");
@@ -623,7 +689,6 @@ describe("Linked Note Exporter - Comprehensive Tests", () => {
 			(f) => f.includes("img.png"),
 			"UI never showed img.png",
 		);
-		await browser.pause(2000);
 		await clickExport();
 		const files = await getExportedFiles(currentScenario);
 		expect(files).toContain("img.png");
@@ -665,19 +730,30 @@ describe("Linked Note Exporter - Comprehensive Tests", () => {
 				leaf.detach();
 			}
 		});
-		await browser.pause(1000);
 		// Verify no active file
-		const hasActiveFile = await browser.execute(() => {
-			const app = (window as any).app;
-			const file = app.workspace.getActiveFile();
-			return !!file;
-		});
-		expect(hasActiveFile).toBe(false);
+		await browser.waitUntil(
+			async () =>
+				await browser.execute(
+					() => !(window as any).app.workspace.getActiveFile(),
+				),
+			{ timeout: 10000, timeoutMsg: "A file is still active" },
+		);
 		// Run export command — should show Notice, not modal
 		await browser.executeObsidianCommand(
 			"linked-note-exporter:export-current-file-with-links",
 		);
-		await browser.pause(2000);
+		await browser.waitUntil(
+			async () =>
+				await browser.execute(() =>
+					Array.from(document.querySelectorAll(".notice")).some(
+						(n) =>
+							n.textContent?.includes(
+								"Please open a markdown file first",
+							),
+					),
+				),
+			{ timeout: 10000, timeoutMsg: "No-file notice never appeared" },
+		);
 		// Verify no modal appeared
 		const modalExists = await browser.execute(() => {
 			return !!document.querySelector(".modal-container");
@@ -696,7 +772,6 @@ describe("Linked Note Exporter - Comprehensive Tests", () => {
 			"UI never updated to Depth 2",
 		);
 		await setSetting("toggle", "Header Groups", true);
-		await browser.pause(2000);
 		await clickExport();
 		const files = await getExportedFiles(currentScenario);
 		// Linked directly from Source.md under Section A / Section B
@@ -734,7 +809,6 @@ describe("Linked Note Exporter - Comprehensive Tests", () => {
 			(f) => f.includes("Backlinker.md") && f.includes("Link2.md"),
 			"UI never showed the depth 1 files and the backlink",
 		);
-		await browser.pause(2000);
 		const ui = await browser.execute(() => {
 			const icons: Record<string, string> = {};
 			document.querySelectorAll(".file-tree-item").forEach((item) => {
@@ -851,26 +925,64 @@ describe("Linked Note Exporter - Comprehensive Tests", () => {
 		const settings = () =>
 			inTab<Record<string, unknown>>(`return { ...plugin.settings };`);
 
+		/** Wait until the stored settings and the toggles show the expected state */
+		async function expectState(
+			stored: Record<string, unknown>,
+			toggles: Record<string, boolean> = {},
+		) {
+			let last = "";
+			await browser
+				.waitUntil(
+					async () => {
+						const current = await settings();
+						const shown: Record<string, boolean> = {};
+						for (const name of Object.keys(toggles))
+							shown[name] = await checked(name);
+						last = JSON.stringify({ current, shown });
+						return (
+							Object.entries(stored).every(
+								([k, v]) =>
+									JSON.stringify(current[k]) ===
+									JSON.stringify(v),
+							) &&
+							Object.entries(toggles).every(
+								([n, v]) => shown[n] === v,
+							)
+						);
+					},
+					{
+						timeout: 10000,
+						timeoutMsg: "Settings tab state never matched",
+					},
+				)
+				.catch(() => {
+					throw new Error(
+						`Expected ${JSON.stringify({
+							stored,
+							toggles,
+						})}, last ${last}`,
+					);
+				});
+		}
+
 		await flip("Create ZIP Archive");
 		await flip("Maintain Vault Folders");
-		await browser.pause(500);
-		expect((await settings()).zipOutput).toBe(true);
-		expect((await settings()).keepFolderStructure).toBe(true);
-		expect(await checked("Create ZIP Archive")).toBe(true);
-		expect(await checked("Maintain Vault Folders")).toBe(true);
+		await expectState(
+			{ zipOutput: true, keepFolderStructure: true },
+			{ "Create ZIP Archive": true, "Maintain Vault Folders": true },
+		);
 
 		await flip("Organize by Headers");
-		await browser.pause(500);
-		expect((await settings()).useHeaderHierarchy).toBe(true);
-		expect((await settings()).keepFolderStructure).toBe(false);
-		expect(await checked("Organize by Headers")).toBe(true);
-		expect(await checked("Maintain Vault Folders")).toBe(false);
+		await expectState(
+			{ useHeaderHierarchy: true, keepFolderStructure: false },
+			{ "Organize by Headers": true, "Maintain Vault Folders": false },
+		);
 
 		await flip("Maintain Vault Folders");
-		await browser.pause(500);
-		expect((await settings()).keepFolderStructure).toBe(true);
-		expect((await settings()).useHeaderHierarchy).toBe(false);
-		expect(await checked("Organize by Headers")).toBe(false);
+		await expectState(
+			{ keepFolderStructure: true, useHeaderHierarchy: false },
+			{ "Organize by Headers": false },
+		);
 
 		// Skip lists are saved as trimmed entries
 		await inTab(
@@ -880,17 +992,24 @@ describe("Linked Note Exporter - Comprehensive Tests", () => {
 			input.dispatchEvent(new Event("change", { bubbles: true }));`,
 			"Folders to skip",
 		);
-		await browser.pause(500);
-		expect((await settings()).ignoreFolders).toEqual([
-			"Templates",
-			"Archive",
-		]);
+		await expectState({ ignoreFolders: ["Templates", "Archive"] });
 
 		// Reset restores the defaults and the controls show them
 		await inTab(
 			`row("Reset to Defaults").querySelector("button").click();`,
 		);
-		await browser.pause(1000);
+		await expectState(
+			{
+				linkDepth: 1,
+				zipOutput: false,
+				keepFolderStructure: false,
+				useHeaderHierarchy: false,
+				includeBacklinks: false,
+				ignoreFolders: [],
+				ignoreTags: [],
+			},
+			{ "Create ZIP Archive": false, "Maintain Vault Folders": false },
+		);
 		expect(await settings()).toEqual({
 			linkDepth: 1,
 			zipOutput: false,
@@ -900,8 +1019,6 @@ describe("Linked Note Exporter - Comprehensive Tests", () => {
 			ignoreFolders: [],
 			ignoreTags: [],
 		});
-		expect(await checked("Create ZIP Archive")).toBe(false);
-		expect(await checked("Maintain Vault Folders")).toBe(false);
 		expect(
 			await inTab<string>(
 				`return row("Folders to skip").querySelector("input[type=text]").value;`,
