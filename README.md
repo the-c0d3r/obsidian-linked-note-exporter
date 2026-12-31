@@ -39,7 +39,7 @@ Here is what the different options do:
     -   `2`: Also include notes linked by _those_ notes (and so on).
 -   **Create ZIP Archive**: Wraps everything into a single file (a ZIP). Best for emailing.
 -   **Maintain Vault Folders**: Keeps the files in the same folders they are in your Vault.
--   **Organize by Headers**: Moves linked notes into folders named after the section they appear in. For example, if you have a section called "## Research", notes linked there will go into a "Research" folder.
+-   **Organize by Headers**: Moves linked notes into folders named after the section they appear in. For example, if you have a section called "## Research", notes linked there will go into a "Research" folder. Notes found through those notes (link depth 2 and more) go into the same folder as the note that links them.
 -   **Include Backlinks**: Also export notes that link _to_ this note (the "What links here" notes).
 -   **Ignore Folders/Tags**: Tell the exporter to skip certain files, like your daily journal or private templates.
 
@@ -69,7 +69,7 @@ npm install --include=dev
 
 ## Testing
 
-Run end to end test using wdio.
+Run end to end test using wdio. It needs Node 22.23.4 or newer 22, Node 24.22.1 or newer 24, or Node 26.12.1 or newer (a requirement of wdio 10).
 
 ```bash
 npm run test:e2e
@@ -94,7 +94,10 @@ Linked Note Exporter - Comprehensive Tests
    ✓ Scenario 12: Embedded Images - Binary attachments exported
    ✓ Scenario 13: Export Cancellation - No files exported
    ✓ Scenario 14: No File Open - Notice shown, no modal
-14 passing (2m 59.5s)
+   ✓ Scenario 15: Header Hierarchy Depth 2 - Deep notes inherit the parent's section
+   ✓ Scenario 16: Maintain Folders and Header Groups switch each other off
+   ✓ Scenario 17: File list shows counts, icons and backlinks
+17 passing
 ```
 
 Run unit test
