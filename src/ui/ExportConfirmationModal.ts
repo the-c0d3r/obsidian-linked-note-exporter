@@ -272,6 +272,8 @@ export class ExportConfirmationModal extends Modal {
 		const allFilesToCopy = new Map<string, TFile>();
 		const visited = new Set<string>();
 		this.childrenMap.clear();
+		this.parentMap.clear();
+		this.depthMap.clear();
 
 		const processFile = async (
 			f: TFile,
@@ -285,7 +287,12 @@ export class ExportConfirmationModal extends Modal {
 				return;
 			visited.add(f.path);
 
+			// Header grouping passes a parent's section down to the files it
+			// links, so record each file's depth and the parent that reached it
+			this.depthMap.set(f.path, level);
+
 			if (parentPath) {
+				this.parentMap.set(f.path, new Set([parentPath]));
 				if (!this.childrenMap.has(parentPath))
 					this.childrenMap.set(parentPath, new Set());
 				this.childrenMap.get(parentPath)!.add(f.path);
