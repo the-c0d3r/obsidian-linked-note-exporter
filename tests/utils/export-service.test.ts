@@ -3,15 +3,7 @@ import fs from "fs/promises";
 import os from "os";
 import path from "path";
 import JSZip from "jszip";
-import { ExportService } from "../../src/utils/export-service";
-
-interface ExportOptions {
-	createZip?: boolean;
-	keepFolderStructure?: boolean;
-	useHeaderHierarchy?: boolean;
-	headerMap?: Map<string, string[][]>;
-	sourceFileName?: string;
-}
+import { ExportOptions, ExportService } from "../../src/utils/export-service";
 
 function makeFile(filePath: string): TFile {
 	const file = new TFile();
@@ -66,16 +58,11 @@ describe("ExportService export layout", () => {
 		await fs.rm(tempDir, { recursive: true, force: true });
 	});
 
-	/** Single place that knows how exportFiles is called */
 	async function runExport(files: TFile[], options: ExportOptions = {}) {
 		await service.exportFiles(
 			files,
 			{ type: "local", path: tempDir },
-			options.createZip ?? false,
-			options.keepFolderStructure ?? false,
-			options.useHeaderHierarchy ?? false,
-			options.headerMap ?? new Map(),
-			options.sourceFileName ?? "",
+			options,
 		);
 	}
 

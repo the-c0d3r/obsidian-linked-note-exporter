@@ -2,6 +2,20 @@ import { TFile, Notice, App, Platform } from "obsidian";
 import { HeaderHierarchy } from "./header-hierarchy";
 import type { ExportTarget } from "../types";
 
+export interface ExportOptions {
+	createZip?: boolean;
+	keepFolderStructure?: boolean;
+	useHeaderHierarchy?: boolean;
+	headerMap?: Map<string, string[][]>;
+	sourceFileName?: string;
+}
+
+/** A file and every path it is exported to */
+interface ExportEntry {
+	file: TFile;
+	paths: string[];
+}
+
 type ElectronDialog = {
 	showOpenDialog(options: {
 		properties: string[];
@@ -23,31 +37,15 @@ export class ExportService {
 	async exportFiles(
 		files: TFile[],
 		target: ExportTarget,
-		createZip: boolean = false,
-		keepFolderStructure: boolean = false,
-		useHeaderHierarchy: boolean = false,
-		headerMap: Map<string, string[][]> = new Map(),
-		sourceFileName: string = "",
+		options: ExportOptions = {},
 	): Promise<void> {
 		try {
-			if (createZip) {
-				await this.exportAsZip(
-					files,
-					target,
-					keepFolderStructure,
-					useHeaderHierarchy,
-					headerMap,
-					sourceFileName,
-				);
+			const entries = this.resolveExportEntries(files, options);
+
+			if (options.createZip) {
+				await this.exportAsZip(entries, target);
 			} else {
-				await this.exportAsFiles(
-					files,
-					target,
-					keepFolderStructure,
-					useHeaderHierarchy,
-					headerMap,
-					sourceFileName,
-				);
+				await this.exportAsFiles(entries, target);
 			}
 
 			new Notice(`Successfully exported ${files.length} files!`);
@@ -58,148 +56,87 @@ export class ExportService {
 	}
 
 	/**
-	 * Export files individually to the target directory
+	 * Work out where each file goes. With header grouping a file lands once
+	 * under every header it appears under, and a path that is already taken
+	 * is skipped. Otherwise files go flat or in their vault folders, and two
+	 * files with the same path overwrite each other.
 	 */
-	private async exportAsFiles(
+	private resolveExportEntries(
 		files: TFile[],
-		target: ExportTarget,
-		keepFolderStructure: boolean,
-		useHeaderHierarchy: boolean,
-		headerMap: Map<string, string[][]>,
-		sourceFileName: string,
-	): Promise<void> {
-		// If using header hierarchy, files may be exported to multiple locations
-		if (useHeaderHierarchy) {
-			const exportedPaths = new Set<string>(); // Track to avoid duplicate writes
+		options: ExportOptions,
+	): ExportEntry[] {
+		const {
+			keepFolderStructure = false,
+			useHeaderHierarchy = false,
+			headerMap = new Map<string, string[][]>(),
+			sourceFileName = "",
+		} = options;
+		const takenPaths = new Set<string>();
+		const entries: ExportEntry[] = [];
 
-			for (const file of files) {
-				const exportPaths = HeaderHierarchy.getExportPathsForFile(
+		for (const file of files) {
+			let paths: string[];
+			if (useHeaderHierarchy) {
+				paths = HeaderHierarchy.getExportPathsForFile(
 					file,
 					headerMap,
-					true, // includeSourceName
 					sourceFileName,
-				);
-
-				for (const exportPath of exportPaths) {
-					// Avoid writing same file to same path twice
-					if (!exportedPaths.has(exportPath)) {
-						exportedPaths.add(exportPath);
-						await this.exportSingleFile(
-							file,
-							target,
-							keepFolderStructure,
-							useHeaderHierarchy,
-							exportPath,
-						);
-					}
-				}
+				).filter((path) => {
+					if (takenPaths.has(path)) return false;
+					takenPaths.add(path);
+					return true;
+				});
+			} else {
+				paths = [keepFolderStructure ? file.path : file.name];
 			}
-		} else {
-			// Original behavior
-			for (const file of files) {
-				await this.exportSingleFile(
-					file,
-					target,
-					keepFolderStructure,
-					useHeaderHierarchy,
-					"",
-				);
+
+			if (paths.length > 0) entries.push({ file, paths });
+		}
+
+		return entries;
+	}
+
+	private async readContent(file: TFile): Promise<string | ArrayBuffer> {
+		return file.extension === "md"
+			? await this.app.vault.read(file)
+			: await this.app.vault.readBinary(file);
+	}
+
+	/**
+	 * Write each file individually into the target directory
+	 */
+	private async exportAsFiles(
+		entries: ExportEntry[],
+		target: ExportTarget,
+	): Promise<void> {
+		for (const { file, paths } of entries) {
+			const content = await this.readContent(file);
+			for (const path of paths) {
+				await this.writeExportFile(target, path, content);
 			}
 		}
 	}
 
 	/**
-	 * Export files as a ZIP archive
+	 * Write all files into one export.zip in the target directory
 	 */
 	private async exportAsZip(
-		files: TFile[],
+		entries: ExportEntry[],
 		target: ExportTarget,
-		keepFolderStructure: boolean,
-		useHeaderHierarchy: boolean,
-		headerMap: Map<string, string[][]>,
-		sourceFileName: string,
 	): Promise<void> {
 		// Dynamically import JSZip to avoid bundling issues
 		const JSZip = (await import("jszip")).default;
 		const zip = new JSZip();
 
-		// Track exported paths to avoid duplicates
-		const exportedPaths = new Set<string>();
-
-		// Add all files to the ZIP
-		for (const file of files) {
-			let processedContent;
-			if (file.extension === "md") {
-				const content = await this.app.vault.read(file);
-				processedContent = content;
-			} else {
-				processedContent = await this.app.vault.readBinary(file);
-			}
-
-			// Get the file path(s) within the ZIP
-			if (useHeaderHierarchy) {
-				const exportPaths = HeaderHierarchy.getExportPathsForFile(
-					file,
-					headerMap,
-					true,
-					sourceFileName,
-				);
-
-				for (const zipPath of exportPaths) {
-					if (!exportedPaths.has(zipPath)) {
-						exportedPaths.add(zipPath);
-						zip.file(zipPath, processedContent);
-					}
-				}
-			} else {
-				const zipPath = this.getExportFilePath(
-					file,
-					keepFolderStructure,
-				);
-				zip.file(zipPath, processedContent);
+		for (const { file, paths } of entries) {
+			const content = await this.readContent(file);
+			for (const path of paths) {
+				zip.file(path, content);
 			}
 		}
 
-		// Generate ZIP content
 		const zipBlob = await zip.generateAsync({ type: "blob" });
 		await this.writeExportFile(target, "export.zip", zipBlob);
-	}
-
-	/**
-	 * Export a single file to the target directory
-	 */
-	private async exportSingleFile(
-		file: TFile,
-		target: ExportTarget,
-		keepFolderStructure: boolean,
-		useHeaderHierarchy: boolean,
-		headerHierarchyPath: string = "",
-	): Promise<void> {
-		let processedContent;
-		if (file.extension === "md") {
-			const content = await this.app.vault.read(file);
-			processedContent = content;
-		} else {
-			processedContent = await this.app.vault.readBinary(file);
-		}
-
-		// Create the file path within the target directory
-		const targetPath =
-			useHeaderHierarchy && headerHierarchyPath
-				? headerHierarchyPath
-				: this.getExportFilePath(file, keepFolderStructure);
-
-		await this.writeExportFile(target, targetPath, processedContent);
-	}
-
-	/**
-	 * Get the file path for export (used for both regular and ZIP exports)
-	 */
-	private getExportFilePath(
-		file: TFile,
-		keepFolderStructure: boolean,
-	): string {
-		return keepFolderStructure ? file.path : file.name;
 	}
 
 	/**

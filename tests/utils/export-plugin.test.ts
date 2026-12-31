@@ -43,11 +43,13 @@ describe("ExportPlugin export request", () => {
 		expect(plugin.exportService.exportFiles).toHaveBeenCalledWith(
 			selected,
 			target,
-			true,
-			false,
-			true,
-			headerMap,
-			"Source",
+			{
+				createZip: true,
+				keepFolderStructure: false,
+				useHeaderHierarchy: true,
+				headerMap,
+				sourceFileName: "Source",
+			},
 		);
 	});
 

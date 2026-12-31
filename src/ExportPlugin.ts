@@ -74,15 +74,13 @@ export default class ExportPlugin extends Plugin {
 			}
 
 			// Perform the export
-			await this.exportService.exportFiles(
-				result.selectedFiles,
-				result.target,
-				result.createZip,
-				result.keepFolderStructure,
-				result.useHeaderHierarchy,
-				result.headerMap,
-				sourceFile.basename,
-			);
+			await this.exportService.exportFiles(result.selectedFiles, result.target, {
+				createZip: result.createZip,
+				keepFolderStructure: result.keepFolderStructure,
+				useHeaderHierarchy: result.useHeaderHierarchy,
+				headerMap: result.headerMap,
+				sourceFileName: sourceFile.basename,
+			});
 		} catch (error) {
 			console.error("Export request failed:", error);
 			new Notice(`Export failed: ${error.message}`, 5000);

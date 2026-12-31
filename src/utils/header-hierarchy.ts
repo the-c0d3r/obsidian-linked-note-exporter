@@ -203,24 +203,19 @@ export class HeaderHierarchy {
 	static getExportPathsForFile(
 		file: TFile,
 		headerMap: Map<string, string[][]>,
-		includeSourceName: boolean,
 		sourceName: string,
 	): string[] {
 		const headerPaths = headerMap.get(file.path);
 
 		if (!headerPaths || headerPaths.length === 0) {
-			// No header context - place at root
-			const basePath = includeSourceName ? `${sourceName}/` : "";
-			return [`${basePath}${file.name}`];
+			// No header context - place at the root of the source folder
+			return [`${sourceName}/${file.name}`];
 		}
 
 		// Generate a path for each header occurrence
-		return headerPaths.map((headerPath) => {
-			const sanitizedPath = this.sanitizeHeaderPath(headerPath);
-			const basePath = includeSourceName
-				? `${sourceName}/${sanitizedPath}`
-				: sanitizedPath;
-			return `${basePath}/${file.name}`;
-		});
+		return headerPaths.map(
+			(headerPath) =>
+				`${sourceName}/${this.sanitizeHeaderPath(headerPath)}/${file.name}`,
+		);
 	}
 }
