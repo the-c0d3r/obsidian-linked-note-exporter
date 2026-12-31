@@ -9,8 +9,8 @@
 		"version": "node version-bump.mjs && git add manifest.json versions.json",
 		"test:unit": "jest",
 		"test:e2e": "npx wdio run wdio.conf.mts --spec tests/e2e/specs/comprehensive.test.ts",
-		"lint": "eslint src/",
-		"lint:fix": "eslint src/ --fix"
+		"lint": "eslint .",
+		"lint:fix": "eslint . --fix"
 	},
 	"keywords": [],
 	"author": "",
@@ -28,6 +28,7 @@
 		"@wdio/spec-reporter": "^10.2.0",
 		"esbuild": "0.25.0",
 		"eslint": "^9.39.4",
+		"eslint-plugin-obsidianmd": "^0.6.0",
 		"globals": "^15.15.0",
 		"jest": "^30.2.0",
 		"obsidian": "latest",
@@ -35,6 +36,7 @@
 		"ts-node": "^10.9.2",
 		"tslib": "2.4.0",
 		"typescript": "^5.9.3",
+		"typescript-eslint": "^8.79.0",
 		"wdio-obsidian-reporter": "^3.5.0",
 		"wdio-obsidian-service": "^3.5.0"
 	},
