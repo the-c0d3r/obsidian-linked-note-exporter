@@ -25,6 +25,8 @@ export class ExportConfirmationModal extends Modal {
 	private settingsSection: ExportSettingsSection;
 	private treeComponent: FileTreeComponent;
 	private exportService: ExportService;
+	private statsEl?: HTMLElement;
+	private selectedCountEl?: HTMLElement;
 
 	constructor(
 		app: App,
@@ -124,20 +126,14 @@ export class ExportConfirmationModal extends Modal {
 		details.createSpan({ cls: "source-label", text: "Exporting Note:" });
 		details.createSpan({ cls: "source-name", text: this.sourceFile.basename });
 
-		container.createDiv({
-			cls: "source-stats",
-			attr: { id: "source-stats-container" },
-		});
+		this.statsEl = container.createDiv({ cls: "source-stats" });
 		this.updateSourceInfo();
 	}
 
 	private createFileList() {
 		const fileListHeader = this.contentEl.createDiv({ cls: "file-list-header" });
 		fileListHeader.createSpan({ text: "Files:" });
-		fileListHeader.createSpan({
-			cls: "file-meta",
-			attr: { id: "selected-file-count" },
-		});
+		this.selectedCountEl = fileListHeader.createSpan({ cls: "file-meta" });
 
 		const fileListContainer = this.contentEl.createDiv({
 			cls: "export-file-list",
@@ -203,9 +199,7 @@ export class ExportConfirmationModal extends Modal {
 	}
 
 	private updateSourceInfo() {
-		const statsContainer = this.contentEl.querySelector(
-			"#source-stats-container",
-		);
+		const statsContainer = this.statsEl;
 		if (statsContainer) {
 			statsContainer.empty();
 
@@ -229,14 +223,11 @@ export class ExportConfirmationModal extends Modal {
 	}
 
 	private updateSelectedCount() {
-		const selectedCountEl = this.contentEl.querySelector(
-			"#selected-file-count",
-		);
-		if (selectedCountEl) {
+		if (this.selectedCountEl) {
 			const selected = Array.from(this.fileCheckboxes.values()).filter(
 				(cb) => cb.checked,
 			).length;
-			selectedCountEl.textContent = `${selected} selected`;
+			this.selectedCountEl.textContent = `${selected} selected`;
 		}
 	}
 
