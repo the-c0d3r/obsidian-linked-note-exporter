@@ -66,7 +66,7 @@ export class ExportSettingsSection {
 			type: "range",
 		});
 		linkDepthSlider.min = "0";
-		linkDepthSlider.max = "5";
+		linkDepthSlider.max = "10";
 		linkDepthSlider.step = "1";
 		linkDepthSlider.value = this.context.currentLinkDepth.toString();
 
