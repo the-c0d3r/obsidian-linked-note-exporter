@@ -4,7 +4,7 @@ on:
     push:
         branches: ["*"]
     pull_request:
-        branches: ["main"]
+        branches: ["master"]
     # Allow triggering the workflow manually and in check_for_new_obsidian.yaml
     workflow_dispatch:
 
