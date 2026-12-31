@@ -50,23 +50,17 @@ export class ExportConfirmationModal extends Modal {
 		this.depthMap = new Map();
 		this.childrenMap = new Map();
 
-		// Handle mutual exclusivity for initial settings
-		const zip = defaultZipSetting;
-		let folders = defaultkeepFolderStructureSetting;
-		let headers = defaultUseHeaderHierarchy;
-
-		if (folders && headers) {
-			folders = false;
-			headers = true;
-		}
+		// Folders and header groups exclude each other; header groups win if both are stored
+		const folders =
+			defaultkeepFolderStructureSetting && !defaultUseHeaderHierarchy;
 
 		// Initialize components
 		this.settingsSection = new ExportSettingsSection({
 			plugin: this.plugin,
 			currentLinkDepth: plugin.settings.linkDepth,
-			defaultZipSetting: zip,
+			defaultZipSetting,
 			defaultkeepFolderStructureSetting: folders,
-			defaultUseHeaderHierarchy: headers,
+			defaultUseHeaderHierarchy,
 			defaultIncludeBacklinks: plugin.settings.includeBacklinks,
 			onSettingsChanged: () => this.refreshFileList(),
 		});

@@ -134,54 +134,51 @@ export class ExportSettingsSection {
 			});
 			input.checked = defaultChecked;
 
+			// Sets the state without firing "change" (a click does that)
+			const setChecked = (checked: boolean) => {
+				input.checked = checked;
+				toggleWrapper.toggleClass("active", checked);
+			};
+
 			toggleWrapper.addEventListener("click", () => {
-				input.checked = !input.checked;
-				toggleWrapper.toggleClass("active", input.checked);
+				setChecked(!input.checked);
 				input.dispatchEvent(new Event("change"));
 			});
 
-			return input;
+			return { input, setChecked };
 		};
 
-		this.zipToggle = createToggleItem(
+		const zip = createToggleItem(
 			"Create ZIP",
 			"Compress all exported files into export.zip",
 			this.context.defaultZipSetting,
 		);
-		this.keepFolderStructureToggle = createToggleItem(
+		const folders = createToggleItem(
 			"Maintain Folders",
 			"Preserve the original folder hierarchy in the export",
 			this.context.defaultkeepFolderStructureSetting,
 		);
-		this.useHeaderHierarchyToggle = createToggleItem(
+		const headers = createToggleItem(
 			"Header Groups",
 			"Organize exported files by the header structure in the source note",
 			this.context.defaultUseHeaderHierarchy,
 		);
-		this.includeBacklinksToggle = createToggleItem(
+		const backlinks = createToggleItem(
 			"Backlinks ↩️",
 			"Include notes that link TO this note (1 level)",
 			this.context.defaultIncludeBacklinks,
 		);
+		this.zipToggle = zip.input;
+		this.keepFolderStructureToggle = folders.input;
+		this.useHeaderHierarchyToggle = headers.input;
+		this.includeBacklinksToggle = backlinks.input;
 
-		this.keepFolderStructureToggle.addEventListener("change", () => {
-			if (
-				this.keepFolderStructureToggle.checked &&
-				this.useHeaderHierarchyToggle.checked
-			) {
-				const wrapper = this.useHeaderHierarchyToggle.parentElement;
-				if (wrapper) wrapper.click();
-			}
+		// Folders and header groups exclude each other: switching one on switches the other off
+		folders.input.addEventListener("change", () => {
+			if (folders.input.checked) headers.setChecked(false);
 		});
-
-		this.useHeaderHierarchyToggle.addEventListener("change", () => {
-			if (
-				this.useHeaderHierarchyToggle.checked &&
-				this.keepFolderStructureToggle.checked
-			) {
-				const wrapper = this.keepFolderStructureToggle.parentElement;
-				if (wrapper) wrapper.click();
-			}
+		headers.input.addEventListener("change", () => {
+			if (headers.input.checked) folders.setChecked(false);
 		});
 
 		// Recalculate files when backlinks toggle changes
