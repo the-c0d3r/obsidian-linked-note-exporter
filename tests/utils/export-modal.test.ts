@@ -2,6 +2,8 @@ import { Notice, TFile } from "obsidian";
 import { ExportConfirmationModal } from "../../src/ui/ExportConfirmationModal";
 import { HeaderHierarchy } from "../../src/utils/header-hierarchy";
 
+const TARGET = { type: "local", path: "/tmp/out" } as const;
+
 function makeFile(path: string): TFile {
 	const file = new TFile();
 	file.path = path;
@@ -33,15 +35,18 @@ function headingsOf(content: string) {
 	return headings;
 }
 
+interface ModalOptions {
+	linkDepth: number;
+	headerGroups: boolean;
+	zip?: boolean;
+	pickDirectory?: () => Promise<any>;
+}
+
 /**
- * Build a modal over an in-memory vault so the real traversal in
- * recalculateFiles runs, without the Obsidian UI.
+ * Build a modal over an in-memory vault so the real traversal and export
+ * click run, without the Obsidian UI.
  */
-function createModal(
-	notes: Record<string, string>,
-	options: { linkDepth: number; headerGroups: boolean },
-	resolve: (value: any) => void = jest.fn(),
-) {
+function createModal(notes: Record<string, string>, options: ModalOptions) {
 	const files = new Map<string, TFile>();
 	for (const path of Object.keys(notes)) files.set(path, makeFile(path));
 
@@ -70,6 +75,7 @@ function createModal(
 		},
 	};
 
+	const resolve = jest.fn();
 	const source = files.get("source.md")!;
 	const modal: any = new ExportConfirmationModal(
 		app as any,
@@ -81,17 +87,39 @@ function createModal(
 		plugin as any,
 		{} as any,
 	);
-	// The settings UI is not rendered in unit tests; stand in for the toggle
+
+	// The settings UI is not rendered in unit tests; stand in for its toggles
+	modal.settingsSection.zipToggle = { checked: options.zip ?? false };
+	modal.settingsSection.keepFolderStructureToggle = { checked: false };
 	modal.settingsSection.useHeaderHierarchyToggle = {
 		checked: options.headerGroups,
 	};
-	return { modal, files };
+	modal.exportService = {
+		showDirectoryPicker: jest.fn(
+			options.pickDirectory ?? (async () => TARGET),
+		),
+	};
+	modal.contentEl = { empty: jest.fn() };
+	// Closing the real modal calls onClose
+	modal.close = jest.fn(() => modal.onClose());
+
+	/** Click Export and return what the modal resolved with */
+	const exportResult = async () => {
+		await modal.handleExportClick();
+		return resolve.mock.calls[0][0];
+	};
+
+	return { modal, files, resolve, exportResult };
 }
 
-function exportPaths(modal: any, files: Map<string, TFile>, path: string) {
+function exportPaths(
+	headerMap: Map<string, string[][]>,
+	files: Map<string, TFile>,
+	path: string,
+) {
 	return HeaderHierarchy.getExportPathsForFile(
 		files.get(path)!,
-		modal.settingsSection.headerMap,
+		headerMap,
 		"source",
 	);
 }
@@ -163,37 +191,38 @@ describe("ExportConfirmationModal traversal", () => {
 
 	describe("header grouping at depth 2 and beyond", () => {
 		it("places a deeper note under the section of the note that links it", async () => {
-			const { modal, files } = createModal(chain, {
+			const { modal, files, exportResult } = createModal(chain, {
 				linkDepth: 3,
 				headerGroups: true,
 			});
-
 			await modal.recalculateFiles();
 
-			const headerMap = modal.settingsSection.headerMap;
+			const { headerMap } = await exportResult();
+
 			expect(headerMap.get("a.md")).toEqual([["Section A"]]);
 			expect(headerMap.get("b.md")).toEqual([["Section A"]]);
 			expect(headerMap.get("c.md")).toEqual([["Section A"]]);
 			expect(headerMap.get("x.md")).toEqual([["Section B"]]);
 
-			expect(exportPaths(modal, files, "c.md")).toEqual([
+			expect(exportPaths(headerMap, files, "c.md")).toEqual([
 				"source/Section A/c.md",
 			]);
-			expect(exportPaths(modal, files, "x.md")).toEqual([
+			expect(exportPaths(headerMap, files, "x.md")).toEqual([
 				"source/Section B/x.md",
 			]);
 		});
 
 		it("leaves the source note at the root of the export", async () => {
-			const { modal, files } = createModal(chain, {
+			const { modal, files, exportResult } = createModal(chain, {
 				linkDepth: 3,
 				headerGroups: true,
 			});
-
 			await modal.recalculateFiles();
 
-			expect(modal.settingsSection.headerMap.has("source.md")).toBe(false);
-			expect(exportPaths(modal, files, "source.md")).toEqual([
+			const { headerMap } = await exportResult();
+
+			expect(headerMap.has("source.md")).toBe(false);
+			expect(exportPaths(headerMap, files, "source.md")).toEqual([
 				"source/source.md",
 			]);
 		});
@@ -205,17 +234,16 @@ describe("ExportConfirmationModal traversal", () => {
 				"x.md": "[[shared]]",
 				"shared.md": "end",
 			};
-			const { modal } = createModal(notes, {
+			const { modal, exportResult } = createModal(notes, {
 				linkDepth: 2,
 				headerGroups: true,
 			});
-
 			await modal.recalculateFiles();
 
+			const { headerMap } = await exportResult();
+
 			expect(modal.parentMap.get("shared.md")).toEqual(new Set(["a.md"]));
-			expect(modal.settingsSection.headerMap.get("shared.md")).toEqual([
-				["Section A"],
-			]);
+			expect(headerMap.get("shared.md")).toEqual([["Section A"]]);
 		});
 
 		it("keeps a note linked directly from the source in its own section", async () => {
@@ -226,72 +254,66 @@ describe("ExportConfirmationModal traversal", () => {
 				"a.md": "[[d]]",
 				"d.md": "end",
 			};
-			const { modal } = createModal(notes, {
+			const { modal, exportResult } = createModal(notes, {
 				linkDepth: 2,
 				headerGroups: true,
 			});
-
 			await modal.recalculateFiles();
 
-			expect(modal.settingsSection.headerMap.get("d.md")).toEqual([
-				["Section B"],
-			]);
-			expect(modal.settingsSection.headerMap.get("a.md")).toEqual([
-				["Section A"],
-			]);
+			const { headerMap } = await exportResult();
+
+			expect(headerMap.get("d.md")).toEqual([["Section B"]]);
+			expect(headerMap.get("a.md")).toEqual([["Section A"]]);
 		});
 
 		it("builds no header map when header grouping is off", async () => {
-			const { modal } = createModal(chain, {
+			const { modal, exportResult } = createModal(chain, {
 				linkDepth: 3,
 				headerGroups: false,
 			});
-
 			await modal.recalculateFiles();
 
-			expect(modal.settingsSection.headerMap.size).toBe(0);
+			const { headerMap } = await exportResult();
+
+			expect(headerMap.size).toBe(0);
+		});
+
+		it("uses the files and depth chosen at the time of export", async () => {
+			const { modal, exportResult } = createModal(chain, {
+				linkDepth: 3,
+				headerGroups: true,
+			});
+			await modal.recalculateFiles();
+			modal.settingsSection["context"].currentLinkDepth = 1;
+			await modal.recalculateFiles();
+
+			const { headerMap } = await exportResult();
+
+			expect(headerMap.get("a.md")).toEqual([["Section A"]]);
+			expect(headerMap.has("b.md")).toBe(false);
 		});
 	});
 });
 
 describe("ExportConfirmationModal result", () => {
-	const target = { type: "local", path: "/tmp/out" } as const;
-
-	/** A modal whose directory picker answers with `pickerResult` */
-	function createExportModal(pickerResult: () => Promise<any>) {
-		let resolveResult!: (value: any) => void;
-		const result = new Promise<any>((resolve) => {
-			resolveResult = resolve;
-		});
-		const resolve = jest.fn((value) => resolveResult(value));
-		const { modal } = createModal(
-			{ "source.md": "" },
-			{ linkDepth: 0, headerGroups: false },
-			resolve,
-		);
-		modal.exportService = { showDirectoryPicker: jest.fn(pickerResult) };
-		modal.contentEl = { empty: jest.fn() };
-		// Closing the real modal calls onClose
-		modal.close = jest.fn(() => modal.onClose());
-		modal.settingsSection.zipToggle = { checked: true };
-		modal.settingsSection.keepFolderStructureToggle = { checked: false };
-		modal.settingsSection.useHeaderHierarchyToggle = { checked: true };
-		return { modal, resolve, result };
-	}
+	const notes = { "source.md": "" };
 
 	it("resolves with the chosen options and directory when Export is clicked", async () => {
-		const { modal, resolve, result } = createExportModal(async () => target);
-		modal.settingsSection.headerMap = new Map([["a.md", [["Section A"]]]]);
+		const { modal, resolve, exportResult } = createModal(notes, {
+			linkDepth: 0,
+			headerGroups: true,
+			zip: true,
+		});
 
-		await modal.handleExportClick();
+		const result = await exportResult();
 
-		expect(await result).toEqual({
+		expect(result).toEqual({
 			createZip: true,
 			keepFolderStructure: false,
 			useHeaderHierarchy: true,
 			selectedFiles: [],
-			headerMap: new Map([["a.md", [["Section A"]]]]),
-			target,
+			headerMap: new Map(),
+			target: TARGET,
 		});
 		// Closing the modal after the export must not overwrite that result
 		expect(modal.close).toHaveBeenCalled();
@@ -299,16 +321,23 @@ describe("ExportConfirmationModal result", () => {
 		expect(resolve.mock.calls[0][0]).not.toBeNull();
 	});
 
-	it("resolves null when the modal is closed without exporting", async () => {
-		const { modal, result } = createExportModal(async () => target);
+	it("resolves null when the modal is closed without exporting", () => {
+		const { modal, resolve } = createModal(notes, {
+			linkDepth: 0,
+			headerGroups: false,
+		});
 
 		modal.onClose();
 
-		expect(await result).toBeNull();
+		expect(resolve).toHaveBeenCalledWith(null);
 	});
 
 	it("keeps the modal open when the directory picker is cancelled", async () => {
-		const { modal, resolve } = createExportModal(async () => null);
+		const { modal, resolve } = createModal(notes, {
+			linkDepth: 0,
+			headerGroups: false,
+			pickDirectory: async () => null,
+		});
 
 		await modal.handleExportClick();
 
@@ -318,8 +347,12 @@ describe("ExportConfirmationModal result", () => {
 
 	it("keeps the modal open and shows a notice when the picker fails", async () => {
 		(Notice as unknown as jest.Mock).mockClear();
-		const { modal, resolve } = createExportModal(async () => {
-			throw new Error("denied");
+		const { modal, resolve } = createModal(notes, {
+			linkDepth: 0,
+			headerGroups: false,
+			pickDirectory: async () => {
+				throw new Error("denied");
+			},
 		});
 
 		await modal.handleExportClick();
