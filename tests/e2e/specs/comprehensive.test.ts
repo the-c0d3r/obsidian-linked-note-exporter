@@ -284,7 +284,9 @@ describe("Linked Note Exporter - Comprehensive Tests", () => {
 			const span = Array.from(
 				document.querySelectorAll(".setting-item span"),
 			).find((s) => s.textContent === text);
-			return !!span?.parentElement?.querySelector(".toggle-switch.active");
+			return !!span?.parentElement?.querySelector(
+				".toggle-switch.active",
+			);
 		}, label);
 	}
 
@@ -386,7 +388,10 @@ describe("Linked Note Exporter - Comprehensive Tests", () => {
 				});
 				return result !== "";
 			},
-			{ timeout: 40000, timeoutMsg: "Export never reported that it finished" },
+			{
+				timeout: 40000,
+				timeoutMsg: "Export never reported that it finished",
+			},
 		);
 		if (result.includes("Export failed")) throw new Error(result);
 	}
@@ -733,8 +738,10 @@ describe("Linked Note Exporter - Comprehensive Tests", () => {
 		const ui = await browser.execute(() => {
 			const icons: Record<string, string> = {};
 			document.querySelectorAll(".file-tree-item").forEach((item) => {
-				const name = item.querySelector(".file-name")?.textContent || "";
-				icons[name] = item.querySelector(".file-icon")?.textContent || "";
+				const name =
+					item.querySelector(".file-name")?.textContent || "";
+				icons[name] =
+					item.querySelector(".file-icon")?.textContent || "";
 			});
 			return {
 				icons,

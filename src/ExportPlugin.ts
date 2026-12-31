@@ -46,7 +46,11 @@ export default class ExportPlugin extends Plugin {
 			name: "Export note & related files",
 			callback: async () => {
 				const activeFile = this.app.workspace.getActiveFile();
-				if (activeFile && (activeFile.extension === "md" || activeFile.extension === "canvas")) {
+				if (
+					activeFile &&
+					(activeFile.extension === "md" ||
+						activeFile.extension === "canvas")
+				) {
 					await this.handleExportRequest(activeFile);
 				} else {
 					new Notice("Please open a markdown file first.");
@@ -74,13 +78,17 @@ export default class ExportPlugin extends Plugin {
 			}
 
 			// Perform the export
-			await this.exportService.exportFiles(result.selectedFiles, result.target, {
-				createZip: result.createZip,
-				keepFolderStructure: result.keepFolderStructure,
-				useHeaderHierarchy: result.useHeaderHierarchy,
-				headerMap: result.headerMap,
-				sourceFileName: sourceFile.basename,
-			});
+			await this.exportService.exportFiles(
+				result.selectedFiles,
+				result.target,
+				{
+					createZip: result.createZip,
+					keepFolderStructure: result.keepFolderStructure,
+					useHeaderHierarchy: result.useHeaderHierarchy,
+					headerMap: result.headerMap,
+					sourceFileName: sourceFile.basename,
+				},
+			);
 		} catch (error) {
 			console.error("Export request failed:", error);
 			new Notice(`Export failed: ${error.message}`, 5000);

@@ -55,7 +55,10 @@ export class ExportSettingsSection {
 
 		const info = item.createDiv({ cls: "setting-info" });
 		info.createSpan({ cls: "setting-label", text: "Linked Notes Depth" });
-		info.createSpan({ cls: "setting-desc", text: "Includes notes linked by this note" });
+		info.createSpan({
+			cls: "setting-desc",
+			text: "Includes notes linked by this note",
+		});
 
 		const rangeContainer = item.createDiv({ cls: "range-container" });
 
@@ -82,7 +85,9 @@ export class ExportSettingsSection {
 	}
 
 	private createIgnoreSettings(container: HTMLElement) {
-		const item = container.createDiv({ cls: "setting-item ignore-setting-item" });
+		const item = container.createDiv({
+			cls: "setting-item ignore-setting-item",
+		});
 
 		const info = item.createDiv({ cls: "setting-info" });
 		info.createSpan({ cls: "setting-label", text: "Skip Content" });
@@ -122,7 +127,8 @@ export class ExportSettingsSection {
 			defaultChecked: boolean,
 		) => {
 			const item = grid.createDiv({ cls: "setting-item" });
-			item.createSpan({ cls: "setting-label", text: label }).title = title;
+			item.createSpan({ cls: "setting-label", text: label }).title =
+				title;
 
 			const toggleWrapper = item.createDiv({ cls: "toggle-switch" });
 			if (defaultChecked) toggleWrapper.addClass("active");

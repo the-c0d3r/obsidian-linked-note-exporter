@@ -56,7 +56,11 @@ export const config = {
 		{
 			browserName: "obsidian",
 			"goog:chromeOptions": {
-				args: ["--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu"],
+				args: [
+					"--no-sandbox",
+					"--disable-dev-shm-usage",
+					"--disable-gpu",
+				],
 			},
 			"wdio:obsidianOptions": {
 				// Install the plugin from the current directory
