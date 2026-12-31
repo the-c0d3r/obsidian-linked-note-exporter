@@ -738,22 +738,29 @@ describe("Linked Note Exporter - Comprehensive Tests", () => {
 			});
 			return {
 				icons,
+				rows: document.querySelectorAll(".file-tree-item").length,
 				included: document.querySelector(".stat-item")?.textContent,
 				selected: document.querySelector(".file-meta")?.textContent,
 			};
 		});
-		expect(Object.keys(ui.icons).sort()).toEqual([
-			"Backlinker.md",
-			"Link1.md",
-			"Link2.md",
-			"Source.md",
-			"img.png",
-		]);
+		// Files exported by earlier scenarios live in the vault too (an exported
+		// Backlinker.md is a second backlink), so check the expected files are
+		// listed and that the counters match the rows shown, not a fixed number
+		expect(Object.keys(ui.icons).sort()).toEqual(
+			expect.arrayContaining([
+				"Backlinker.md",
+				"Link1.md",
+				"Link2.md",
+				"Source.md",
+				"img.png",
+			]),
+		);
 		expect(ui.icons["Source.md"]).toBe("📄");
 		expect(ui.icons["img.png"]).toBe("🖼️");
 		expect(ui.icons["Backlinker.md"]).toBe("↩️");
-		expect(ui.included).toBe("5 included");
-		expect(ui.selected).toBe("5 selected");
+		expect(ui.rows).toBeGreaterThanOrEqual(5);
+		expect(ui.included).toBe(`${ui.rows} included`);
+		expect(ui.selected).toBe(`${ui.rows} selected`);
 		await closeModal();
 	});
 });
