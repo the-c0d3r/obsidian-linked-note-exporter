@@ -296,6 +296,104 @@ describe("ExportConfirmationModal traversal", () => {
 	});
 });
 
+describe("ExportConfirmationModal overlapping recalculations", () => {
+	const notes = {
+		"source.md": "[[a]] [[sub/x]]",
+		"a.md": "end",
+		"sub/x.md": "end",
+	};
+
+	/**
+	 * A modal whose first read of a.md waits on `releaseA`, so a recalculation
+	 * can be held part way through while another one runs. `heldAtA` settles
+	 * once that read has started.
+	 */
+	function createSlowModal() {
+		let releaseA!: () => void;
+		const gate = new Promise<void>((resolve) => {
+			releaseA = resolve;
+		});
+		let markHeld!: () => void;
+		const heldAtA = new Promise<void>((resolve) => {
+			markHeld = resolve;
+		});
+		const { modal, files } = createModal(notes, {
+			linkDepth: 1,
+			headerGroups: false,
+		});
+		let aReads = 0;
+		modal.plugin.app.vault.read.mockImplementation(async (file: TFile) => {
+			if (file.path === "a.md" && aReads++ === 0) {
+				markHeld();
+				await gate;
+			}
+			return notes[file.path as keyof typeof notes];
+		});
+		modal.settingsSection.ignoreFoldersInput = { value: "" };
+		return { modal, files, releaseA, heldAtA };
+	}
+
+	it("keeps the newest result when an older recalculation finishes last", async () => {
+		const { modal, releaseA, heldAtA } = createSlowModal();
+
+		// Starts with nothing ignored, then stalls reading a.md
+		const older = modal.recalculateFiles();
+		await heldAtA;
+		// The user then ignores the sub folder and a newer run completes
+		modal.settingsSection.ignoreFoldersInput.value = "sub";
+		await modal.recalculateFiles();
+		expect([...modal.filesToExport.keys()].sort()).toEqual([
+			"a.md",
+			"source.md",
+		]);
+
+		releaseA();
+		await older;
+
+		expect([...modal.filesToExport.keys()].sort()).toEqual([
+			"a.md",
+			"source.md",
+		]);
+		expect([...modal.filteredFiles.keys()]).toEqual(["sub/x.md"]);
+		expect([...modal.depthMap.keys()].sort()).toEqual([
+			"a.md",
+			"source.md",
+			"sub/x.md",
+		]);
+	});
+
+	it("keeps showing the previous result until a recalculation finishes", async () => {
+		const { modal, releaseA } = createSlowModal();
+		// Let one run finish first so there is a previous result
+		releaseA();
+		await modal.recalculateFiles();
+		expect([...modal.filesToExport.keys()].sort()).toEqual([
+			"a.md",
+			"source.md",
+			"sub/x.md",
+		]);
+
+		// Hold the next run part way through
+		let releaseNext!: () => void;
+		const gate = new Promise<void>((resolve) => {
+			releaseNext = resolve;
+		});
+		modal.plugin.app.vault.read.mockImplementation(async (file: TFile) => {
+			if (file.path === "a.md") await gate;
+			return notes[file.path as keyof typeof notes];
+		});
+		const next = modal.recalculateFiles();
+
+		expect([...modal.filesToExport.keys()].sort()).toEqual([
+			"a.md",
+			"source.md",
+			"sub/x.md",
+		]);
+		releaseNext();
+		await next;
+	});
+});
+
 describe("ExportConfirmationModal result", () => {
 	const notes = { "source.md": "" };
 
