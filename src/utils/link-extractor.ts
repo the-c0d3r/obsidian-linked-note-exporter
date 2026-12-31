@@ -1,6 +1,16 @@
 import { TFile, App } from "obsidian";
 
 export class LinkExtractor {
+	private static decodeLinkPath(path: string): string {
+		try {
+			return decodeURI(path);
+		} catch (error) {
+			// A literal percent sign in a file name need not be a URI escape.
+			if (error instanceof URIError) return path;
+			throw error;
+		}
+	}
+
 	/**
 	 * Extract linked file paths from markdown content
 	 */
@@ -33,7 +43,7 @@ export class LinkExtractor {
 			if (path.match(/^([a-z][a-z0-9+.-]*:\/\/|mailto:)/i)) return;
 
 			// Decode URI (e.g. %20 -> space)
-			let cleanPath = decodeURI(path);
+			let cleanPath = this.decodeLinkPath(path);
 
 			// Remove anchors
 			cleanPath = cleanPath.split("#")[0];
@@ -105,7 +115,7 @@ export class LinkExtractor {
 			// Ignore external links (protocol:// or mailto:)
 			if (path.match(/^([a-z][a-z0-9+.-]*:\/\/|mailto:)/i)) continue;
 
-			const linkText = decodeURI(path).split("#")[0];
+			const linkText = this.decodeLinkPath(path).split("#")[0];
 			linkMatches.push({
 				linkText,
 				position: match.index,
