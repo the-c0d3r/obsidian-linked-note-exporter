@@ -1,5 +1,3 @@
-import { TFile } from "obsidian";
-import { HeaderHierarchy } from "../../utils/header-hierarchy";
 import ExportPlugin from "../../ExportPlugin";
 
 export interface ExportSettingsContext {
@@ -9,10 +7,6 @@ export interface ExportSettingsContext {
 	defaultkeepFolderStructureSetting: boolean;
 	defaultUseHeaderHierarchy: boolean;
 	defaultIncludeBacklinks: boolean;
-	filesToExport: Map<string, TFile>;
-	parentMap: Map<string, Set<string>>;
-	depthMap: Map<string, number>;
-	sourceFile: TFile;
 	/** Called after a setting that changes which files are listed */
 	onSettingsChanged: () => Promise<void>;
 }
@@ -24,7 +18,6 @@ export class ExportSettingsSection {
 	public includeBacklinksToggle: HTMLInputElement;
 	public ignoreFoldersInput: HTMLInputElement;
 	public ignoreTagsInput: HTMLInputElement;
-	public headerMap: Map<string, string[][]> = new Map();
 
 	private context: ExportSettingsContext;
 
@@ -178,29 +171,16 @@ export class ExportSettingsSection {
 			) {
 				const wrapper = this.useHeaderHierarchyToggle.parentElement;
 				if (wrapper) wrapper.click();
-				this.headerMap = new Map();
 			}
 		});
 
 		this.useHeaderHierarchyToggle.addEventListener("change", () => {
-			if (this.useHeaderHierarchyToggle.checked) {
-				if (this.keepFolderStructureToggle.checked) {
-					const wrapper =
-						this.keepFolderStructureToggle.parentElement;
-					if (wrapper) wrapper.click();
-				}
-
-				void HeaderHierarchy.buildHeaderHierarchyAsync(
-					this.context.sourceFile,
-					this.context.plugin.app,
-					Array.from(this.context.filesToExport.values()),
-					this.context.parentMap,
-					this.context.depthMap,
-				).then((headerMap) => {
-					this.headerMap = headerMap;
-				});
-			} else {
-				this.headerMap = new Map();
+			if (
+				this.useHeaderHierarchyToggle.checked &&
+				this.keepFolderStructureToggle.checked
+			) {
+				const wrapper = this.keepFolderStructureToggle.parentElement;
+				if (wrapper) wrapper.click();
 			}
 		});
 
