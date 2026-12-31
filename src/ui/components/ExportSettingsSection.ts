@@ -25,7 +25,6 @@ export class ExportSettingsSection {
 	public includeBacklinksToggle: HTMLInputElement;
 	public ignoreFoldersInput: HTMLInputElement;
 	public ignoreTagsInput: HTMLInputElement;
-	public linkDepthSlider: HTMLInputElement;
 	public headerMap: Map<string, string[][]> = new Map();
 
 	private context: ExportSettingsContext;
@@ -77,18 +76,18 @@ export class ExportSettingsSection {
 
 		const rangeContainer = item.createDiv({ cls: "range-container" });
 
-		this.linkDepthSlider = rangeContainer.createEl("input", {
+		const linkDepthSlider = rangeContainer.createEl("input", {
 			type: "range",
 		});
-		this.linkDepthSlider.min = "0";
-		this.linkDepthSlider.max = "5";
-		this.linkDepthSlider.step = "1";
-		this.linkDepthSlider.value = this.context.currentLinkDepth.toString();
+		linkDepthSlider.min = "0";
+		linkDepthSlider.max = "5";
+		linkDepthSlider.step = "1";
+		linkDepthSlider.value = this.context.currentLinkDepth.toString();
 
 		const linkDepthValue = rangeContainer.createSpan();
 		linkDepthValue.textContent = this.context.currentLinkDepth.toString();
 
-		this.linkDepthSlider.oninput = (e) => {
+		linkDepthSlider.oninput = (e) => {
 			const newDepth = parseInt((e.target as HTMLInputElement).value);
 			linkDepthValue.textContent = newDepth.toString();
 
@@ -247,9 +246,5 @@ export class ExportSettingsSection {
 
 	public get currentLinkDepth(): number {
 		return this.context.currentLinkDepth;
-	}
-
-	public set currentLinkDepth(value: number) {
-		this.context.currentLinkDepth = value;
 	}
 }

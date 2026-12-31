@@ -18,13 +18,6 @@ export class FilterUtils {
     }
 
     /**
-     * Check if any tags match ignore patterns
-     */
-    static matchesIgnoreTags(tags: string[], ignoreList: string[]): boolean {
-        return tags.some((tag) => this.matchesIgnore(tag, ignoreList));
-    }
-
-    /**
      * Normalize tags from various input formats to #tag array
      */
     static normalizeTags(tags: string | string[] | undefined): string[] {

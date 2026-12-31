@@ -25,7 +25,6 @@ export class HeaderHierarchy {
 
 				return clean || "Untitled";
 			})
-			.filter((segment) => segment.length > 0)
 			.join("/");
 	}
 
@@ -152,10 +151,6 @@ export class HeaderHierarchy {
 		const headingsBefore = headings.filter(
 			(h) => h.position.start.offset < position,
 		);
-
-		if (headingsBefore.length === 0) {
-			return []; // No headers before this link
-		}
 
 		// Build hierarchical path respecting nesting
 		// We track the "current" heading at each level (1-6)

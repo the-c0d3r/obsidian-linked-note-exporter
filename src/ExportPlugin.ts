@@ -55,18 +55,6 @@ export default class ExportPlugin extends Plugin {
 		});
 	}
 
-	onunload() {
-		// Plugin unloaded successfully
-	}
-
-	async loadSettings() {
-		this.settings = Object.assign(
-			{},
-			DEFAULT_SETTINGS,
-			await this.loadData(),
-		);
-	}
-
 	async saveSettings() {
 		await this.saveData(this.settings);
 	}
