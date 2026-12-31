@@ -220,6 +220,31 @@ describe("ExportService export layout", () => {
 			).toBe("first");
 		});
 
+		it("lets a later file overwrite an earlier one with the same flat name", async () => {
+			contents["One/Same.md"] = "first";
+			contents["Two/Same.md"] = "second";
+
+			await runExport([makeFile("One/Same.md"), makeFile("Two/Same.md")]);
+
+			expect(await listFiles(tempDir)).toEqual(["Same.md"]);
+			expect(await fs.readFile(path.join(tempDir, "Same.md"), "utf8")).toBe(
+				"second",
+			);
+		});
+
+		it("puts a file linked before the first heading directly under the source folder", async () => {
+			contents["Note.md"] = "note";
+			const headerMap = new Map([["Note.md", [[]]]]);
+
+			await runExport([makeFile("Note.md")], {
+				useHeaderHierarchy: true,
+				headerMap,
+				sourceFileName: "Source",
+			});
+
+			expect(await listFiles(tempDir)).toEqual(["Source/Note.md"]);
+		});
+
 		it("ignores the header map when header grouping is off", async () => {
 			contents["Note.md"] = "note";
 			const headerMap = new Map([["Note.md", [["Section A"]]]]);
@@ -303,6 +328,32 @@ describe("ExportService export layout", () => {
 
 			expect(await zipEntries()).toEqual(["Source/Same.md"]);
 			expect(await zipText("Source/Same.md")).toBe("first");
+		});
+
+		it("lets a later file overwrite an earlier one with the same flat name", async () => {
+			contents["One/Same.md"] = "first";
+			contents["Two/Same.md"] = "second";
+
+			await runExport([makeFile("One/Same.md"), makeFile("Two/Same.md")], {
+				createZip: true,
+			});
+
+			expect(await zipEntries()).toEqual(["Same.md"]);
+			expect(await zipText("Same.md")).toBe("second");
+		});
+
+		it("puts a file linked before the first heading directly under the source folder", async () => {
+			contents["Note.md"] = "note";
+			const headerMap = new Map([["Note.md", [[]]]]);
+
+			await runExport([makeFile("Note.md")], {
+				createZip: true,
+				useHeaderHierarchy: true,
+				headerMap,
+				sourceFileName: "Source",
+			});
+
+			expect(await zipEntries()).toEqual(["Source/Note.md"]);
 		});
 
 		it("stores binary files byte for byte", async () => {
