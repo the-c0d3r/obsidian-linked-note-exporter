@@ -38,6 +38,7 @@ function headingsOf(content: string) {
 interface ModalOptions {
 	linkDepth: number;
 	headerGroups: boolean;
+	keepFolders?: boolean;
 	zip?: boolean;
 	pickDirectory?: () => Promise<any>;
 }
@@ -80,8 +81,8 @@ function createModal(notes: Record<string, string>, options: ModalOptions) {
 	const modal: any = new ExportConfirmationModal(
 		app as any,
 		source,
-		false,
-		false,
+		options.zip ?? false,
+		options.keepFolders ?? false,
 		options.headerGroups,
 		resolve,
 		plugin as any,
@@ -363,5 +364,43 @@ describe("ExportConfirmationModal result", () => {
 		);
 		expect(resolve).not.toHaveBeenCalled();
 		expect(modal.close).not.toHaveBeenCalled();
+	});
+});
+
+describe("ExportConfirmationModal initial toggles", () => {
+	const notes = { "source.md": "" };
+
+	function initialToggles(settings: {
+		keepFolders: boolean;
+		headerGroups: boolean;
+		zip?: boolean;
+	}) {
+		const { modal } = createModal(notes, { linkDepth: 0, ...settings });
+		const context = modal.settingsSection["context"];
+		return {
+			zip: context.defaultZipSetting,
+			folders: context.defaultkeepFolderStructureSetting,
+			headers: context.defaultUseHeaderHierarchy,
+		};
+	}
+
+	it("starts with the stored values", () => {
+		expect(
+			initialToggles({ keepFolders: true, headerGroups: false, zip: true }),
+		).toEqual({ zip: true, folders: true, headers: false });
+		expect(
+			initialToggles({ keepFolders: false, headerGroups: true }),
+		).toEqual({ zip: false, folders: false, headers: true });
+		expect(
+			initialToggles({ keepFolders: false, headerGroups: false }),
+		).toEqual({ zip: false, folders: false, headers: false });
+	});
+
+	it("keeps header groups when both folders and header groups were stored", () => {
+		expect(initialToggles({ keepFolders: true, headerGroups: true })).toEqual({
+			zip: false,
+			folders: false,
+			headers: true,
+		});
 	});
 });
