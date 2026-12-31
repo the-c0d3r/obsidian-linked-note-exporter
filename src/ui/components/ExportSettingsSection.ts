@@ -42,10 +42,7 @@ export class ExportSettingsSection {
 		header.createSpan({ text: "Configure Export" });
 
 		// --- Content ---
-		const content = section.createDiv({
-			cls: "collapsible-content",
-			attr: { id: "settings-content" },
-		});
+		const content = section.createDiv({ cls: "collapsible-content" });
 		const settingsGroup = content.createDiv({
 			cls: "settings-group settings-group-layout",
 		});
@@ -57,13 +54,7 @@ export class ExportSettingsSection {
 		// --- Toggle behavior ---
 		header.addEventListener("click", () => {
 			content.toggleClass("open", !content.hasClass("open"));
-			if (content.hasClass("open")) {
-				icon.textContent = "▼";
-				icon.addClass("collapsible-icon-open");
-			} else {
-				icon.textContent = "▶";
-				icon.removeClass("collapsible-icon-open");
-			}
+			icon.textContent = content.hasClass("open") ? "▼" : "▶";
 		});
 	}
 
