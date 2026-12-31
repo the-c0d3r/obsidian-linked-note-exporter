@@ -84,9 +84,8 @@ export class ExportConfirmationModal extends Modal {
 			getFileCheckboxes: () => this.fileCheckboxes,
 			getChildrenMap: () => this.childrenMap,
 			getBacklinksSet: () => this.backlinksSet,
-			getIgnoreFoldersInput: () =>
-				this.settingsSection?.ignoreFoldersInput,
-			getIgnoreTagsInput: () => this.settingsSection?.ignoreTagsInput,
+			getIgnoreFolders: () => this.getIgnoreFolders(),
+			getIgnoreTags: () => this.getIgnoreTags(),
 			updateSelectedCount: this.updateSelectedCount.bind(this),
 			updateSourceInfo: this.updateSourceInfo.bind(this),
 		});
@@ -241,6 +240,14 @@ export class ExportConfirmationModal extends Modal {
 		}
 	}
 
+	private getIgnoreFolders(): string[] {
+		return FilterUtils.parseList(this.settingsSection?.ignoreFoldersInput?.value);
+	}
+
+	private getIgnoreTags(): string[] {
+		return FilterUtils.parseList(this.settingsSection?.ignoreTagsInput?.value);
+	}
+
 	private getSelectedFiles(): TFile[] {
 		const selectedFiles: TFile[] = [];
 		this.fileCheckboxes.forEach((checkbox, path) => {
@@ -257,16 +264,8 @@ export class ExportConfirmationModal extends Modal {
 		this.filteredFiles.clear();
 		this.fileCheckboxes.clear();
 
-		const ignoreFolders =
-			this.settingsSection.ignoreFoldersInput?.value
-				.split(",")
-				.map((f) => f.trim())
-				.filter((f) => f) || [];
-		const ignoreTags =
-			this.settingsSection.ignoreTagsInput?.value
-				.split(",")
-				.map((t) => t.trim())
-				.filter((t) => t) || [];
+		const ignoreFolders = this.getIgnoreFolders();
+		const ignoreTags = this.getIgnoreTags();
 
 		const allFilesToCopy = new Map<string, TFile>();
 		const visited = new Set<string>();

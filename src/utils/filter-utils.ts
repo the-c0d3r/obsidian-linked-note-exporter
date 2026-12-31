@@ -2,6 +2,16 @@ import { TFile, App } from "obsidian";
 
 export class FilterUtils {
     /**
+     * Split a comma separated setting into trimmed, non-empty entries
+     */
+    static parseList(value: string | undefined): string[] {
+        return (value ?? "")
+            .split(",")
+            .map((entry) => entry.trim())
+            .filter(Boolean);
+    }
+
+    /**
      * Check if a tag matches an ignore pattern
      */
     static matchesIgnore(tag: string, ignoreList: string[]): boolean {
