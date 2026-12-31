@@ -279,6 +279,29 @@ describe("Linked Note Exporter - Comprehensive Tests", () => {
 		await browser.pause(1000);
 	}
 
+	async function isToggleActive(label: string): Promise<boolean> {
+		return await browser.execute((text: string) => {
+			const span = Array.from(
+				document.querySelectorAll(".setting-item span"),
+			).find((s) => s.textContent === text);
+			return !!span?.parentElement?.querySelector(".toggle-switch.active");
+		}, label);
+	}
+
+	async function closeModal() {
+		// The modal's own Cancel button
+		await browser.execute(() => {
+			const cancel = document.querySelector(
+				".modal-button-container button:not(.mod-cta)",
+			) as HTMLElement;
+			if (cancel) cancel.click();
+		});
+		await $(".modal-container").waitForExist({
+			reverse: true,
+			timeout: 10000,
+		});
+	}
+
 	async function resetAll() {
 		await setSetting("toggle", "Create ZIP", false);
 		await setSetting("toggle", "Maintain Folders", false);
@@ -334,6 +357,10 @@ describe("Linked Note Exporter - Comprehensive Tests", () => {
 	}
 
 	async function clickExport() {
+		// Clear notices from earlier steps so only this export's result counts
+		await browser.execute(() => {
+			document.querySelectorAll(".notice").forEach((n) => n.remove());
+		});
 		await browser.execute(() => {
 			const btn = document.querySelector("button.mod-cta") as HTMLElement;
 			if (btn) btn.click();
@@ -342,6 +369,26 @@ describe("Linked Note Exporter - Comprehensive Tests", () => {
 			reverse: true,
 			timeout: 40000,
 		});
+		// The modal closes as soon as the export starts, before the files are
+		// written. The plugin shows a notice when it is done.
+		let result = "";
+		await browser.waitUntil(
+			async () => {
+				result = await browser.execute(() => {
+					const notice = Array.from(
+						document.querySelectorAll(".notice"),
+					).find((n) =>
+						/Successfully exported|Export failed/.test(
+							n.textContent || "",
+						),
+					);
+					return notice?.textContent || "";
+				});
+				return result !== "";
+			},
+			{ timeout: 40000, timeoutMsg: "Export never reported that it finished" },
+		);
+		if (result.includes("Export failed")) throw new Error(result);
 	}
 
 	async function openFile(filePath: string) {
@@ -631,5 +678,82 @@ describe("Linked Note Exporter - Comprehensive Tests", () => {
 			return !!document.querySelector(".modal-container");
 		});
 		expect(modalExists).toBe(false);
+	});
+
+	it("Scenario 15: Header Hierarchy Depth 2 - Deep notes inherit the parent's section", async () => {
+		await waitForMetadata("Source.md", "headings");
+		await waitForMetadata("Link1.md", "links");
+		await openModalAndExpand();
+		await resetAll();
+		await setSetting("slider", "", 2);
+		await waitForUIUpdate(
+			(f) => f.includes("Link3.md"),
+			"UI never updated to Depth 2",
+		);
+		await setSetting("toggle", "Header Groups", true);
+		await browser.pause(2000);
+		await clickExport();
+		const files = await getExportedFiles(currentScenario);
+		// Linked directly from Source.md under Section A / Section B
+		expect(files).toContain("Source/Section A/Link1.md");
+		expect(files).toContain("Source/Section B/Link2.md");
+		// Link3 is only linked from Link1, so it follows Link1 into Section A
+		expect(files).toContain("Source/Section A/Link3.md");
+		expect(files).not.toContain("Source/Link3.md");
+	});
+
+	it("Scenario 16: Maintain Folders and Header Groups switch each other off", async () => {
+		await openModalAndExpand();
+		await resetAll();
+		await setSetting("toggle", "Header Groups", true);
+		expect(await isToggleActive("Header Groups")).toBe(true);
+		expect(await isToggleActive("Maintain Folders")).toBe(false);
+
+		await setSetting("toggle", "Maintain Folders", true);
+		expect(await isToggleActive("Maintain Folders")).toBe(true);
+		expect(await isToggleActive("Header Groups")).toBe(false);
+
+		await setSetting("toggle", "Header Groups", true);
+		expect(await isToggleActive("Header Groups")).toBe(true);
+		expect(await isToggleActive("Maintain Folders")).toBe(false);
+		await closeModal();
+	});
+
+	it("Scenario 17: File list shows counts, icons and backlinks", async () => {
+		await waitForMetadata("Source.md", "links");
+		await openModalAndExpand();
+		await resetAll();
+		await setSetting("slider", "", 1);
+		await setSetting("toggle", "Backlinks ↩️", true);
+		await waitForUIUpdate(
+			(f) => f.includes("Backlinker.md") && f.includes("Link2.md"),
+			"UI never showed the depth 1 files and the backlink",
+		);
+		await browser.pause(2000);
+		const ui = await browser.execute(() => {
+			const icons: Record<string, string> = {};
+			document.querySelectorAll(".file-tree-item").forEach((item) => {
+				const name = item.querySelector(".file-name")?.textContent || "";
+				icons[name] = item.querySelector(".file-icon")?.textContent || "";
+			});
+			return {
+				icons,
+				included: document.querySelector(".stat-item")?.textContent,
+				selected: document.querySelector(".file-meta")?.textContent,
+			};
+		});
+		expect(Object.keys(ui.icons).sort()).toEqual([
+			"Backlinker.md",
+			"Link1.md",
+			"Link2.md",
+			"Source.md",
+			"img.png",
+		]);
+		expect(ui.icons["Source.md"]).toBe("📄");
+		expect(ui.icons["img.png"]).toBe("🖼️");
+		expect(ui.icons["Backlinker.md"]).toBe("↩️");
+		expect(ui.included).toBe("5 included");
+		expect(ui.selected).toBe("5 selected");
+		await closeModal();
 	});
 });
