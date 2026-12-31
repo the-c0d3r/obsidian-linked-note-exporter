@@ -770,4 +770,144 @@ describe("Linked Note Exporter - Comprehensive Tests", () => {
 		expect(ui.selected).toBe(`${ui.rows} selected`);
 		await closeModal();
 	});
+
+	it("Scenario 18: Settings tab shows, saves and resets the settings", async () => {
+		// Drive the plugin's tab through Obsidian's own settings screen
+		await browser.execute(async () => {
+			const app = (window as any).app;
+			app.setting.open();
+			app.setting.openTabById("linked-note-exporter");
+		});
+		await browser.waitUntil(
+			async () =>
+				await browser.execute(
+					() =>
+						!!(window as any).app.setting.contentEl.querySelector(
+							".vertical-tab-content .setting-item",
+						),
+				),
+			{ timeout: 10000, timeoutMsg: "Settings tab never rendered" },
+		);
+
+		/** Run a step inside the open tab: row(name) finds a setting row by its name */
+		async function inTab<T>(step: string, arg?: unknown): Promise<T> {
+			return await browser.execute(
+				(code: string, a: unknown) => {
+					const app = (window as any).app;
+					const plugin = app.plugins.plugins["linked-note-exporter"];
+					const row = (name: string) =>
+						Array.from(
+							app.setting.contentEl.querySelectorAll(
+								".vertical-tab-content .setting-item",
+							),
+						).find(
+							(r: any) =>
+								r.querySelector(".setting-item-name")
+									?.textContent === name,
+						) as HTMLElement;
+					return new Function("app", "plugin", "row", "arg", code)(
+						app,
+						plugin,
+						row,
+						a,
+					);
+				},
+				step,
+				arg,
+			);
+		}
+
+		const names = await inTab<string[]>(
+			`return Array.from(app.setting.contentEl.querySelectorAll(
+				".vertical-tab-content .setting-item-name")).map((n) => n.textContent);`,
+		);
+		expect(names).toEqual([
+			"Linked Notes Depth",
+			"Create ZIP Archive",
+			"Maintain Vault Folders",
+			"Organize by Headers",
+			"Include Backlinks",
+			"Folders to skip",
+			"Tags to skip",
+			"Reset to Defaults",
+		]);
+		expect(
+			await inTab<string>(
+				`return row("Linked Notes Depth").querySelector("input.slider").max;`,
+			),
+		).toBe("10");
+
+		// Toggles save, and folders and header groups switch each other off
+		const checked = (name: string) =>
+			inTab<boolean>(
+				`return row(arg).querySelector(".checkbox-container").classList.contains("is-enabled");`,
+				name,
+			);
+		const flip = (name: string) =>
+			inTab(
+				`row(arg).querySelector("input[type=checkbox]").click();`,
+				name,
+			);
+		const settings = () =>
+			inTab<Record<string, unknown>>(`return { ...plugin.settings };`);
+
+		await flip("Create ZIP Archive");
+		await flip("Maintain Vault Folders");
+		await browser.pause(500);
+		expect((await settings()).zipOutput).toBe(true);
+		expect((await settings()).keepFolderStructure).toBe(true);
+		expect(await checked("Create ZIP Archive")).toBe(true);
+		expect(await checked("Maintain Vault Folders")).toBe(true);
+
+		await flip("Organize by Headers");
+		await browser.pause(500);
+		expect((await settings()).useHeaderHierarchy).toBe(true);
+		expect((await settings()).keepFolderStructure).toBe(false);
+		expect(await checked("Organize by Headers")).toBe(true);
+		expect(await checked("Maintain Vault Folders")).toBe(false);
+
+		await flip("Maintain Vault Folders");
+		await browser.pause(500);
+		expect((await settings()).keepFolderStructure).toBe(true);
+		expect((await settings()).useHeaderHierarchy).toBe(false);
+		expect(await checked("Organize by Headers")).toBe(false);
+
+		// Skip lists are saved as trimmed entries
+		await inTab(
+			`const input = row(arg).querySelector("input[type=text]");
+			input.value = " Templates, Archive ,, ";
+			input.dispatchEvent(new Event("input", { bubbles: true }));
+			input.dispatchEvent(new Event("change", { bubbles: true }));`,
+			"Folders to skip",
+		);
+		await browser.pause(500);
+		expect((await settings()).ignoreFolders).toEqual([
+			"Templates",
+			"Archive",
+		]);
+
+		// Reset restores the defaults and the controls show them
+		await inTab(
+			`row("Reset to Defaults").querySelector("button").click();`,
+		);
+		await browser.pause(1000);
+		expect(await settings()).toEqual({
+			linkDepth: 1,
+			zipOutput: false,
+			keepFolderStructure: false,
+			useHeaderHierarchy: false,
+			includeBacklinks: false,
+			ignoreFolders: [],
+			ignoreTags: [],
+		});
+		expect(await checked("Create ZIP Archive")).toBe(false);
+		expect(await checked("Maintain Vault Folders")).toBe(false);
+		expect(
+			await inTab<string>(
+				`return row("Folders to skip").querySelector("input[type=text]").value;`,
+			),
+		).toBe("");
+
+		await browser.execute(() => (window as any).app.setting.close());
+	});
 });

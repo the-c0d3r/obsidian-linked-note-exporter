@@ -54,6 +54,8 @@ Here is what the different options do:
 
 Or you can click [here](https://obsidian.md/plugins?id=linked-note-exporter) to install.
 
+Requires Obsidian 1.13.0 or newer.
+
 ## License & Support
 
 MIT License
@@ -99,7 +101,8 @@ Linked Note Exporter - Comprehensive Tests
    ✓ Scenario 15: Header Hierarchy Depth 2 - Deep notes inherit the parent's section
    ✓ Scenario 16: Maintain Folders and Header Groups switch each other off
    ✓ Scenario 17: File list shows counts, icons and backlinks
-17 passing
+   ✓ Scenario 18: Settings tab shows, saves and resets the settings
+18 passing
 ```
 
 Run unit test
