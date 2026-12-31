@@ -215,7 +215,14 @@ export class HeaderHierarchy {
 		// Generate a path for each header occurrence
 		return headerPaths.map(
 			(headerPath) =>
-				`${sourceName}/${this.sanitizeHeaderPath(headerPath)}/${file.name}`,
+				// An empty path (link before the first heading) has no folder segment
+				[
+					sourceName,
+					...(headerPath.length > 0
+						? [this.sanitizeHeaderPath(headerPath)]
+						: []),
+					file.name,
+				].join("/"),
 		);
 	}
 }

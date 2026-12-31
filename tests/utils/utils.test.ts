@@ -657,6 +657,18 @@ describe("getExportPathsForFile", () => {
 		expect(result).toEqual(["Source/H1/H2/note.md"]);
 	});
 
+	it("should not leave an empty segment for a link before the first heading", () => {
+		const headerMap = new Map();
+		headerMap.set("note.md", [[], ["H1"]]);
+
+		const result = HeaderHierarchy.getExportPathsForFile(
+			makeNote(),
+			headerMap,
+			"Source",
+		);
+		expect(result).toEqual(["Source/note.md", "Source/H1/note.md"]);
+	});
+
 	it("should return one path per header the file appears under", () => {
 		const headerMap = new Map();
 		headerMap.set("note.md", [["H1"], ["H2"]]);
