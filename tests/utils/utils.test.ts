@@ -215,7 +215,7 @@ describe("ExportService", () => {
 			jest.spyOn(
 				ExportService.prototype as any,
 				"getElectronDialog",
-			).mockReturnValue({ showOpenDialog });
+			).mockResolvedValue({ showOpenDialog });
 			global.window = {} as Window & typeof globalThis;
 
 			const service = new ExportService({} as any);
@@ -234,7 +234,7 @@ describe("ExportService", () => {
 			jest.spyOn(
 				ExportService.prototype as any,
 				"getElectronDialog",
-			).mockReturnValue(null);
+			).mockResolvedValue(null);
 			global.window = {} as Window & typeof globalThis;
 
 			const noticeMock = jest.fn();
@@ -259,12 +259,14 @@ describe("ExportService", () => {
 			jest.spyOn(
 				ExportService.prototype as any,
 				"getElectronDialog",
-			).mockReturnValue({ showOpenDialog });
+			).mockResolvedValue({ showOpenDialog });
 			global.window = {} as Window & typeof globalThis;
 
 			const service = new ExportService({} as any);
 			const firstRequest = service.showDirectoryPicker();
 			const secondRequest = service.showDirectoryPicker();
+			// The Electron dialog is loaded asynchronously before it opens
+			await new Promise((resolve) => setTimeout(resolve, 0));
 
 			expect(showOpenDialog).toHaveBeenCalledTimes(1);
 

@@ -1,3 +1,5 @@
+import * as fs from "fs/promises";
+import * as path from "path";
 import { TFile, Notice, App, Platform } from "obsidian";
 import { HeaderHierarchy } from "./header-hierarchy";
 import type { ExportTarget } from "../types";
@@ -192,9 +194,6 @@ export class ExportService {
 		filePath: string,
 		content: string | ArrayBuffer | Blob,
 	): Promise<void> {
-		// Inline require to avoid bundling Node-only modules in the browser build
-		const fs = require("fs/promises") as typeof import("fs/promises");
-		const path = require("path") as typeof import("path");
 		const outputPath = path.join(
 			targetDirPath,
 			...filePath.split("/").filter(Boolean),
@@ -234,7 +233,7 @@ export class ExportService {
 	private async openDirectoryPicker(): Promise<ExportTarget | null> {
 		try {
 			if (Platform.isDesktopApp) {
-				const electronDialog = this.getElectronDialog();
+				const electronDialog = await this.getElectronDialog();
 				if (electronDialog) {
 					const result = await electronDialog.showOpenDialog({
 						properties: ["openDirectory", "createDirectory"],
@@ -281,11 +280,9 @@ export class ExportService {
 		}
 	}
 
-	private getElectronDialog(): ElectronDialog | null {
+	private async getElectronDialog(): Promise<ElectronDialog | null> {
 		try {
-			const electron = require("electron") as {
-				remote?: { dialog?: ElectronDialog };
-			};
+			const electron = await import("electron");
 			return electron.remote?.dialog ?? null;
 		} catch {
 			return null;
