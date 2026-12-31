@@ -180,6 +180,7 @@
     max-height: 300px;
     overflow-y: auto;
     padding: 0 !important;
+    margin-bottom: 15px;
 }
 
 .export-modal-root .file-tree-item {
@@ -330,13 +331,6 @@
     background-color: var(--background-primary);
 }
 
-/* File list container constraints */
-.export-file-list-scroll {
-    max-height: 500px;
-    overflow-y: auto;
-    margin-bottom: 15px;
-}
-
 /* Stat item muted color */
 .stat-item-muted {
     color: var(--text-muted);
@@ -345,12 +339,6 @@
 /* Filtered file count error color */
 .stat-item-error {
     color: var(--text-error);
-}
-
-/* File name color override */
-.file-name-visible {
-    color: var(--text-normal);
-    opacity: 1;
 }
 
 /* Filtered icon */
@@ -394,11 +382,6 @@
 /* Tree spacer visibility */
 .tree-spacer {
     visibility: hidden;
-}
-
-/* Collapsible icon rotation */
-.collapsible-icon-open {
-    transform: rotate(0deg);
 }
 
 /* Ignore setting item layout */

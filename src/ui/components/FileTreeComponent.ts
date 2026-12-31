@@ -146,9 +146,7 @@ export class FileTreeComponent {
 
 		// Details
 		const details = wrapper.createDiv({ cls: "file-details" });
-		const nameLine = details.createDiv({ cls: "file-name", text: file.name });
-
-		nameLine.addClass("file-name-visible");
+		details.createDiv({ cls: "file-name", text: file.name });
 
 		// File path - highlight matching folder in red if filtered
 		const pathEl = details.createDiv({ cls: "file-path" });

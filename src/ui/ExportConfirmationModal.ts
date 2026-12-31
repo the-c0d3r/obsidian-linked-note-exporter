@@ -141,7 +141,7 @@ export class ExportConfirmationModal extends Modal {
 		});
 
 		const fileListContainer = this.contentEl.createDiv({
-			cls: "export-file-list export-file-list-scroll",
+			cls: "export-file-list",
 		});
 
 		this.treeComponent.render(fileListContainer, this.sourceFile);
