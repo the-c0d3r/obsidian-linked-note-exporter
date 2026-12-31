@@ -243,8 +243,8 @@
     opacity: 1 !important;
     width: 16px !important;
     height: 16px !important;
-    margin: 0 !important;
-    cursor: pointer;
+    margin: 0 8px 0 0 !important;
+    cursor: pointer !important;
     position: static !important;
     -webkit-appearance: checkbox !important;
     appearance: checkbox !important;
