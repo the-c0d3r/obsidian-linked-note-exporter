@@ -2,13 +2,29 @@ import { TFile, App } from "obsidian";
 import { FilterUtils } from "../../utils/filter-utils";
 import { FilteredFile } from "../../types";
 
+const IMAGE_EXTENSIONS = ["png", "jpg", "jpeg", "gif", "svg", "webp"];
+
+/**
+ * Icon shown next to a file in the export list
+ */
+export function getFileIcon(extension: string, isBacklink: boolean): string {
+	const ext = extension.toLowerCase();
+	if (isBacklink) return "↩️";
+	if (ext === "md" || ext === "pdf") return "\uD83D\uDCC4"; // 📄
+	if (ext === "canvas" || IMAGE_EXTENSIONS.includes(ext)) {
+		return "\uD83D\uDDBC\uFE0F"; // 🖼️
+	}
+	return "\uD83D\uDCCE"; // 📎
+}
+
 export interface FileTreeContext {
 	app: App;
-	getFilesToExport: () => Map<string, TFile>;
-	getFilteredFiles: () => Map<string, FilteredFile>;
-	getFileCheckboxes: () => Map<string, HTMLInputElement>;
-	getChildrenMap: () => Map<string, Set<string>>;
-	getBacklinksSet: () => Set<string>;
+	filesToExport: Map<string, TFile>;
+	filteredFiles: Map<string, FilteredFile>;
+	fileCheckboxes: Map<string, HTMLInputElement>;
+	childrenMap: Map<string, Set<string>>;
+	backlinksSet: Set<string>;
+	// Read on every render because the inputs are created after this component
 	getIgnoreFolders: () => string[];
 	getIgnoreTags: () => string[];
 	updateSelectedCount: () => void;
@@ -49,13 +65,13 @@ export class FileTreeComponent {
 		if (this.visitedPaths.has(filePath)) return;
 		this.visitedPaths.add(filePath);
 
-		let file = this.context.getFilesToExport().get(filePath);
+		let file = this.context.filesToExport.get(filePath);
 		let isFiltered = false;
 		let filteredItem: FilteredFile | undefined;
 
 		// If not in export list, check filtered list
 		if (!file) {
-			filteredItem = this.context.getFilteredFiles().get(filePath);
+			filteredItem = this.context.filteredFiles.get(filePath);
 			if (filteredItem) {
 				file = filteredItem.file;
 				isFiltered = true;
@@ -65,14 +81,14 @@ export class FileTreeComponent {
 
 		this.createTreeNode(container, file, depth, isFiltered);
 
-		const children = this.context.getChildrenMap().get(filePath);
+		const children = this.context.childrenMap.get(filePath);
 		if (children && children.size > 0) {
 			const sortedChildren = this.sortFiles(
 				Array.from(children)
 					.map((childPath) => {
 						return (
-							this.context.getFilesToExport().get(childPath) ||
-							this.context.getFilteredFiles().get(childPath)?.file
+							this.context.filesToExport.get(childPath) ||
+							this.context.filteredFiles.get(childPath)?.file
 						);
 					})
 					.filter(Boolean) as TFile[],
@@ -94,34 +110,20 @@ export class FileTreeComponent {
 			cls: `file-tree-item${isFiltered ? " filtered" : ""}`,
 		});
 
-		// Tree Indent - invisible spacer to maintain indentation
+		// Tree Indent - one invisible spacer per level (none for the root node)
 		const treeIndent = item.createDiv({ cls: "tree-indent" });
-
-		// The root node (depth 0) has no indent
-		if (depth > 0) {
-			// Just add invisible spacers based on depth
-			for (let i = 0; i < depth; i++) {
-				const spacer = treeIndent.createDiv({
-					cls: "tree-line tree-spacer",
-				});
-				spacer.textContent = "  "; // Invisible spacing
-			}
+		for (let i = 0; i < depth; i++) {
+			treeIndent.createDiv({ cls: "tree-line tree-spacer", text: "  " });
 		}
 
 		const wrapper = item.createDiv({ cls: "file-content-wrapper" });
 		// Root node has no additional margin (default is 0)
 
-		// Checkbox - Nuclear option for styling
-		const checkbox = wrapper.createEl("input", {
-			type: "checkbox",
-			attr: {
-				style: "display: inline-block !important; visibility: visible !important; opacity: 1 !important; width: 16px !important; height: 16px !important; margin-right: 8px !important; cursor: pointer !important; -webkit-appearance: checkbox !important; appearance: checkbox !important;",
-			},
-		});
+		const checkbox = wrapper.createEl("input", { type: "checkbox" });
 		checkbox.checked = !isFiltered;
 		checkbox.disabled = isFiltered;
 		if (!isFiltered) {
-			this.context.getFileCheckboxes().set(file.path, checkbox);
+			this.context.fileCheckboxes.set(file.path, checkbox);
 			// Update selected count when checkbox changes
 			checkbox.addEventListener("change", () => {
 				this.context.updateSelectedCount();
@@ -129,23 +131,13 @@ export class FileTreeComponent {
 		}
 
 		// Icon - choose based on file extension or backlink status
-		const icon = wrapper.createSpan({ cls: "file-icon" });
-		const ext = file.extension.toLowerCase();
-		const isBacklink = this.context.getBacklinksSet().has(file.path);
-
-		if (isBacklink) {
-			icon.textContent = "↩️"; // Backlink indicator
-		} else if (ext === "md") {
-			icon.textContent = "\uD83D\uDCC4"; // 📄
-		} else if (ext === "canvas") {
-			icon.textContent = "\uD83D\uDDBC\uFE0F"; // 🖼️
-		} else if (["png", "jpg", "jpeg", "gif", "svg", "webp"].includes(ext)) {
-			icon.textContent = "\uD83D\uDDBC\uFE0F"; // 🖼️
-		} else if (ext === "pdf") {
-			icon.textContent = "\uD83D\uDCC4"; // 📄
-		} else {
-			icon.textContent = "\uD83D\uDCCE"; // 📎
-		}
+		const icon = wrapper.createSpan({
+			cls: "file-icon",
+			text: getFileIcon(
+				file.extension,
+				this.context.backlinksSet.has(file.path),
+			),
+		});
 		if (isFiltered) icon.addClass("icon-filtered");
 
 		// Details

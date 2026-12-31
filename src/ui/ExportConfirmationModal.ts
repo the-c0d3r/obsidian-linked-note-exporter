@@ -79,11 +79,11 @@ export class ExportConfirmationModal extends Modal {
 
 		this.treeComponent = new FileTreeComponent({
 			app: this.app,
-			getFilesToExport: () => this.filesToExport,
-			getFilteredFiles: () => this.filteredFiles,
-			getFileCheckboxes: () => this.fileCheckboxes,
-			getChildrenMap: () => this.childrenMap,
-			getBacklinksSet: () => this.backlinksSet,
+			filesToExport: this.filesToExport,
+			filteredFiles: this.filteredFiles,
+			fileCheckboxes: this.fileCheckboxes,
+			childrenMap: this.childrenMap,
+			backlinksSet: this.backlinksSet,
 			getIgnoreFolders: () => this.getIgnoreFolders(),
 			getIgnoreTags: () => this.getIgnoreTags(),
 			updateSelectedCount: this.updateSelectedCount.bind(this),
