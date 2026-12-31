@@ -472,7 +472,9 @@ describe("ExportConfirmationModal export failure", () => {
 			{ "source.md": "# A\n[[a]]", "a.md": "" },
 			{ linkDepth: 1, headerGroups: true },
 		);
-		modal.buildHeaderMap = jest.fn().mockRejectedValue(new Error("read failed"));
+		modal.buildHeaderMap = jest
+			.fn()
+			.mockRejectedValue(new Error("read failed"));
 
 		await modal.handleExportClick();
 
@@ -501,7 +503,11 @@ describe("ExportConfirmationModal initial toggles", () => {
 
 	it("starts with the stored values", () => {
 		expect(
-			initialToggles({ keepFolders: true, headerGroups: false, zip: true }),
+			initialToggles({
+				keepFolders: true,
+				headerGroups: false,
+				zip: true,
+			}),
 		).toEqual({ zip: true, folders: true, headers: false });
 		expect(
 			initialToggles({ keepFolders: false, headerGroups: true }),
@@ -512,7 +518,9 @@ describe("ExportConfirmationModal initial toggles", () => {
 	});
 
 	it("keeps header groups when both folders and header groups were stored", () => {
-		expect(initialToggles({ keepFolders: true, headerGroups: true })).toEqual({
+		expect(
+			initialToggles({ keepFolders: true, headerGroups: true }),
+		).toEqual({
 			zip: false,
 			folders: false,
 			headers: true,

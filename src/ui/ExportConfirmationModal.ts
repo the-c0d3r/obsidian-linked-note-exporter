@@ -109,18 +109,25 @@ export class ExportConfirmationModal extends Modal {
 	}
 
 	private createSourceInfo() {
-		const container = this.contentEl.createDiv({ cls: "export-source-info" });
+		const container = this.contentEl.createDiv({
+			cls: "export-source-info",
+		});
 
 		const details = container.createDiv({ cls: "source-details" });
 		details.createSpan({ cls: "source-label", text: "Exporting Note:" });
-		details.createSpan({ cls: "source-name", text: this.sourceFile.basename });
+		details.createSpan({
+			cls: "source-name",
+			text: this.sourceFile.basename,
+		});
 
 		this.statsEl = container.createDiv({ cls: "source-stats" });
 		this.updateSourceInfo();
 	}
 
 	private createFileList() {
-		const fileListHeader = this.contentEl.createDiv({ cls: "file-list-header" });
+		const fileListHeader = this.contentEl.createDiv({
+			cls: "file-list-header",
+		});
 		fileListHeader.createSpan({ text: "Files:" });
 		this.selectedCountEl = fileListHeader.createSpan({ cls: "file-meta" });
 
@@ -254,11 +261,15 @@ export class ExportConfirmationModal extends Modal {
 	}
 
 	private getIgnoreFolders(): string[] {
-		return FilterUtils.parseList(this.settingsSection?.ignoreFoldersInput?.value);
+		return FilterUtils.parseList(
+			this.settingsSection?.ignoreFoldersInput?.value,
+		);
 	}
 
 	private getIgnoreTags(): string[] {
-		return FilterUtils.parseList(this.settingsSection?.ignoreTagsInput?.value);
+		return FilterUtils.parseList(
+			this.settingsSection?.ignoreTagsInput?.value,
+		);
 	}
 
 	private getSelectedFiles(): TFile[] {
