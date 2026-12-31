@@ -78,21 +78,21 @@
 }
 
 /* Settings Items */
-.export-modal-root .setting-item {
+.modal .export-modal-root .setting-item:not(.setting-item-heading) {
 	display: flex;
 	justify-content: space-between;
 	align-items: center;
-	padding: 0 !important;
-	margin: 0 !important;
-	border: none !important;
-	border-bottom: none !important;
+	padding: 0;
+	margin: 0;
+	border: none;
+	border-bottom: none;
 }
 
 .export-modal-root .settings-group > * {
-	border: none !important;
-	border-bottom: none !important;
-	padding: 0 !important;
-	margin: 0 !important;
+	border: none;
+	border-bottom: none;
+	padding: 0;
+	margin: 0;
 }
 
 .setting-info {
@@ -179,7 +179,7 @@
 	border-radius: 6px;
 	max-height: 300px;
 	overflow-y: auto;
-	padding: 0 !important;
+	padding: 0;
 	margin-bottom: 15px;
 }
 
@@ -238,24 +238,24 @@
 
 /* Checkbox */
 .export-modal-root .file-content-wrapper input[type="checkbox"] {
-	display: inline-block !important;
-	visibility: visible !important;
-	opacity: 1 !important;
-	width: 16px !important;
-	height: 16px !important;
-	margin: 0 8px 0 0 !important;
-	cursor: pointer !important;
-	position: static !important;
-	-webkit-appearance: checkbox !important;
-	appearance: checkbox !important;
-	filter: none !important;
+	display: inline-block;
+	visibility: visible;
+	opacity: 1;
+	width: 16px;
+	height: 16px;
+	margin: 0 8px 0 0;
+	cursor: pointer;
+	position: static;
+	-webkit-appearance: checkbox;
+	appearance: checkbox;
+	filter: none;
 }
 
 .export-modal-root .file-content-wrapper input[type="checkbox"]::after,
 .export-modal-root .file-content-wrapper input[type="checkbox"]::before {
-	display: none !important;
-	content: none !important;
-	visibility: hidden !important;
+	display: none;
+	content: none;
+	visibility: hidden;
 }
 
 .export-modal-root .file-details {
@@ -293,8 +293,6 @@
 	overflow: hidden;
 	flex-shrink: 3;
 	max-width: 40%;
-	mask-image: linear-gradient(to right, black 85%, transparent 100%);
-	-webkit-mask-image: linear-gradient(to right, black 85%, transparent 100%);
 }
 
 .export-modal-root .tag {
@@ -347,8 +345,8 @@
 }
 
 /* Ignored tag highlight */
-.tag-ignored {
-	color: var(--text-error) !important;
+.export-modal-root .tag-ignored {
+	color: var(--text-error);
 	font-weight: 600;
 }
 
