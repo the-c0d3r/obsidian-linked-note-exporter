@@ -289,8 +289,7 @@ describe("ExportService", () => {
 			await service.exportFiles(
 				[file],
 				{ type: "local", path: tempDir },
-				false,
-				true,
+				{ keepFolderStructure: true },
 			);
 
 			await expect(
@@ -316,7 +315,7 @@ describe("ExportService", () => {
 			await service.exportFiles(
 				[file],
 				{ type: "local", path: tempDir },
-				true,
+				{ createZip: true },
 			);
 
 			const zipStat = await fs.stat(path.join(tempDir, "export.zip"));
@@ -630,66 +629,44 @@ describe("shouldExcludeFile", () => {
 });
 
 describe("getExportPathsForFile", () => {
-	it("should return root path if no headers", () => {
+	function makeNote() {
 		const file = new TFile();
 		file.name = "note.md";
 		file.path = "note.md";
-		const headerMap = new Map();
+		return file;
+	}
 
+	it("should return the source folder path if no headers", () => {
 		const result = HeaderHierarchy.getExportPathsForFile(
-			file,
-			headerMap,
-			false,
-			"Source",
-		);
-		expect(result).toEqual(["note.md"]);
-	});
-
-	it("should return root path with source name", () => {
-		const file = new TFile();
-		file.name = "note.md";
-		file.path = "note.md";
-		const headerMap = new Map();
-
-		const result = HeaderHierarchy.getExportPathsForFile(
-			file,
-			headerMap,
-			true,
+			makeNote(),
+			new Map(),
 			"Source",
 		);
 		expect(result).toEqual(["Source/note.md"]);
 	});
 
-	it("should return paths under headers", () => {
-		const file = new TFile();
-		file.name = "note.md";
-		file.path = "note.md";
+	it("should return paths under nested headers", () => {
 		const headerMap = new Map();
 		headerMap.set("note.md", [["H1", "H2"]]);
 
 		const result = HeaderHierarchy.getExportPathsForFile(
-			file,
+			makeNote(),
 			headerMap,
-			false,
 			"Source",
 		);
-		expect(result).toEqual(["H1/H2/note.md"]);
+		expect(result).toEqual(["Source/H1/H2/note.md"]);
 	});
 
-	it("should return paths under headers with source name", () => {
-		const file = new TFile();
-		file.name = "note.md";
-		file.path = "note.md";
+	it("should return one path per header the file appears under", () => {
 		const headerMap = new Map();
-		headerMap.set("note.md", [["H1"]]);
+		headerMap.set("note.md", [["H1"], ["H2"]]);
 
 		const result = HeaderHierarchy.getExportPathsForFile(
-			file,
+			makeNote(),
 			headerMap,
-			true,
 			"Source",
 		);
-		expect(result).toEqual(["Source/H1/note.md"]);
+		expect(result).toEqual(["Source/H1/note.md", "Source/H2/note.md"]);
 	});
 });
 

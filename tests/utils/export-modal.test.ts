@@ -92,7 +92,6 @@ function exportPaths(modal: any, files: Map<string, TFile>, path: string) {
 	return HeaderHierarchy.getExportPathsForFile(
 		files.get(path)!,
 		modal.settingsSection.headerMap,
-		true,
 		"source",
 	);
 }
