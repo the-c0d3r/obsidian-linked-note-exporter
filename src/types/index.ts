@@ -21,15 +21,14 @@ export interface ExportPluginSettings {
 	ignoreTags: string[]; // e.g. ["#draft", "#private"]
 }
 
-// Export Modal Result Interface
+// What the export modal returns when the user confirms (it returns null when closed or cancelled)
 export interface ExportModalResult {
-	confirmed: boolean; // Whether the user confirmed the export action
 	createZip: boolean; // Whether to export files as a ZIP archive
 	keepFolderStructure: boolean; // Whether to keep directory structure in exports (both ZIP and regular)
 	useHeaderHierarchy: boolean; // Whether to organize files by header structure in source note
 	headerMap: Map<string, string[][]>; // Map of file paths to their header hierarchy paths
 	selectedFiles: TFile[]; // The list of files selected for export
-	target?: ExportTarget; // Directory selected for export
+	target: ExportTarget; // Directory selected for export
 }
 
 // Filtered File Interface

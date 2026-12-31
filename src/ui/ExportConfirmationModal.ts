@@ -10,7 +10,7 @@ import { ExportService } from "../utils/export-service";
 import ExportPlugin from "../ExportPlugin";
 
 export class ExportConfirmationModal extends Modal {
-	private resolve: (value: ExportModalResult) => void;
+	private resolve: (value: ExportModalResult | null) => void;
 	private sourceFile: TFile;
 	private filesToExport: Map<string, TFile>;
 	private filteredFiles: Map<string, FilteredFile>;
@@ -35,7 +35,7 @@ export class ExportConfirmationModal extends Modal {
 		defaultZipSetting: boolean,
 		defaultkeepFolderStructureSetting: boolean,
 		defaultUseHeaderHierarchy: boolean,
-		resolve: (value: ExportModalResult) => void,
+		resolve: (value: ExportModalResult | null) => void,
 		plugin: ExportPlugin,
 		exportService: ExportService,
 	) {
@@ -111,6 +111,8 @@ export class ExportConfirmationModal extends Modal {
 	onClose() {
 		const { contentEl } = this;
 		contentEl.empty();
+		// Does nothing after an export, which has already resolved
+		this.resolve(null);
 	}
 
 	private createHeader() {
@@ -192,7 +194,6 @@ export class ExportConfirmationModal extends Modal {
 		}
 
 		this.resolve({
-			confirmed: true,
 			createZip: this.settingsSection.zipToggle.checked,
 			keepFolderStructure:
 				this.settingsSection.keepFolderStructureToggle.checked,
