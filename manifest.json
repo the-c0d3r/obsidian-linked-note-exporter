@@ -1,7 +1,7 @@
 {
 	"id": "linked-note-exporter",
 	"name": "Linked Note Exporter",
-	"version": "0.3.0",
+	"version": "0.3.1",
 	"minAppVersion": "1.13.0",
 	"description": "Export note with all its attachments and linked notes.",
 	"author": "the-c0d3r",
