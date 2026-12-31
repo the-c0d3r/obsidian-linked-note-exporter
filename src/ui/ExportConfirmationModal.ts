@@ -20,6 +20,7 @@ export class ExportConfirmationModal extends Modal {
 	private depthMap: Map<string, number>;
 	private childrenMap: Map<string, Set<string>>;
 	private backlinksSet: Set<string> = new Set();
+	private recalcRun = 0;
 
 	private settingsSection: ExportSettingsSection;
 	private treeComponent: FileTreeComponent;
@@ -262,70 +263,79 @@ export class ExportConfirmationModal extends Modal {
 		return selectedFiles;
 	}
 
+	/**
+	 * Work out which files to export. Each run builds its result privately and
+	 * only the newest run publishes it, so overlapping runs (a keystroke or
+	 * slider tick while one is still reading notes) cannot leave a stale list
+	 * behind, and the previous result stays in place until the new one is ready.
+	 */
 	private async recalculateFiles() {
-		this.filesToExport.clear();
-		this.filteredFiles.clear();
-		this.fileCheckboxes.clear();
+		const run = ++this.recalcRun;
+		const isStale = () => run !== this.recalcRun;
 
 		const ignoreFolders = this.getIgnoreFolders();
 		const ignoreTags = this.getIgnoreTags();
+		const linkDepth = this.settingsSection.currentLinkDepth;
+		const includeBacklinks =
+			!!this.settingsSection.includeBacklinksToggle?.checked;
 
-		const allFilesToCopy = new Map<string, TFile>();
+		const filesToExport = new Map<string, TFile>();
+		const filteredFiles = new Map<string, FilteredFile>();
+		const childrenMap = new Map<string, Set<string>>();
+		const parentMap = new Map<string, Set<string>>();
+		const depthMap = new Map<string, number>();
+		const backlinksSet = new Set<string>();
 		const visited = new Set<string>();
-		this.childrenMap.clear();
-		this.parentMap.clear();
-		this.depthMap.clear();
+
+		/** Add a file to the export unless the ignore settings filter it out */
+		const register = (file: TFile): boolean => {
+			const reason = FilterUtils.shouldExcludeFile(
+				file,
+				this.plugin.app,
+				ignoreFolders,
+				ignoreTags,
+			);
+			if (reason) {
+				filteredFiles.set(file.path, { file, reason });
+				return false;
+			}
+			filesToExport.set(file.path, file);
+			return true;
+		};
+
+		const addChild = (parentPath: string, childPath: string) => {
+			if (!childrenMap.has(parentPath)) {
+				childrenMap.set(parentPath, new Set());
+			}
+			childrenMap.get(parentPath)!.add(childPath);
+		};
 
 		const processFile = async (
 			f: TFile,
 			level = 0,
 			parentPath?: string,
 		) => {
-			if (
-				visited.has(f.path) ||
-				level > this.settingsSection.currentLinkDepth
-			)
-				return;
+			if (isStale() || visited.has(f.path) || level > linkDepth) return;
 			visited.add(f.path);
 
 			// Header grouping passes a parent's section down to the files it
 			// links, so record each file's depth and the parent that reached it
-			this.depthMap.set(f.path, level);
+			depthMap.set(f.path, level);
 
 			if (parentPath) {
-				this.parentMap.set(f.path, new Set([parentPath]));
-				if (!this.childrenMap.has(parentPath))
-					this.childrenMap.set(parentPath, new Set());
-				this.childrenMap.get(parentPath)!.add(f.path);
+				parentMap.set(f.path, new Set([parentPath]));
+				addChild(parentPath, f.path);
 			}
 
-			const shouldExclude = FilterUtils.shouldExcludeFile(
-				f,
-				this.plugin.app,
-				ignoreFolders,
-				ignoreTags,
-			);
-
-			if (shouldExclude) {
-				this.filteredFiles.set(f.path, {
-					file: f,
-					reason: shouldExclude,
-				});
-				return;
-			}
-
-			allFilesToCopy.set(f.path, f);
+			if (!register(f)) return;
 
 			if (f.extension !== "md" && f.extension !== "canvas") return;
 
 			const content = await this.plugin.app.vault.read(f);
-			let linkedPaths: string[] = [];
-
-			if (f.extension === "md") {
-				linkedPaths = LinkExtractor.getLinkedPaths(content);
-			} else if (f.extension === "canvas") {
-				linkedPaths = LinkExtractor.extractCanvasLinks(content);
-			}
+			const linkedPaths =
+				f.extension === "md"
+					? LinkExtractor.getLinkedPaths(content)
+					: LinkExtractor.extractCanvasLinks(content);
 
 			for (const path of linkedPaths) {
 				const linkedFile =
@@ -333,7 +343,7 @@ export class ExportConfirmationModal extends Modal {
 						path,
 						f.path,
 					);
-				if (linkedFile instanceof TFile) {
+				if (linkedFile) {
 					await processFile(linkedFile, level + 1, f.path);
 				}
 			}
@@ -341,50 +351,41 @@ export class ExportConfirmationModal extends Modal {
 
 		await processFile(this.sourceFile);
 
-		// Process backlinks if enabled (1 level only)
-		this.backlinksSet.clear();
-		if (this.settingsSection.includeBacklinksToggle?.checked) {
+		// Backlinks (1 level only) appear as children of the source in the tree
+		if (includeBacklinks) {
 			const backlinks = LinkExtractor.getBacklinks(
 				this.sourceFile,
 				this.plugin.app,
 			);
 			for (const backlink of backlinks) {
-				if (!visited.has(backlink.path)) {
-					visited.add(backlink.path);
+				if (visited.has(backlink.path)) continue;
+				visited.add(backlink.path);
 
-					const shouldExclude = FilterUtils.shouldExcludeFile(
-						backlink,
-						this.plugin.app,
-						ignoreFolders,
-						ignoreTags,
-					);
-					if (shouldExclude) {
-						this.filteredFiles.set(backlink.path, {
-							file: backlink,
-							reason: shouldExclude,
-						});
-					} else {
-						allFilesToCopy.set(backlink.path, backlink);
-						this.backlinksSet.add(backlink.path);
-						// Add backlinks as children of the source file so they appear in the tree
-						if (!this.childrenMap.has(this.sourceFile.path)) {
-							this.childrenMap.set(
-								this.sourceFile.path,
-								new Set(),
-							);
-						}
-						this.childrenMap
-							.get(this.sourceFile.path)!
-							.add(backlink.path);
-					}
+				if (register(backlink)) {
+					backlinksSet.add(backlink.path);
+					addChild(this.sourceFile.path, backlink.path);
 				}
 			}
 		}
 
-		// Populate existing maps instead of reassigning them to maintain references
-		this.filesToExport.clear();
-		allFilesToCopy.forEach((value, key) =>
-			this.filesToExport.set(key, value),
-		);
+		// A newer run has started and will publish its own result
+		if (isStale()) return;
+
+		// Fill the existing collections rather than replacing them, because
+		// the settings section and the tree hold references to them
+		replaceContents(this.filesToExport, filesToExport);
+		replaceContents(this.filteredFiles, filteredFiles);
+		replaceContents(this.childrenMap, childrenMap);
+		replaceContents(this.parentMap, parentMap);
+		replaceContents(this.depthMap, depthMap);
+		this.backlinksSet.clear();
+		backlinksSet.forEach((path) => this.backlinksSet.add(path));
+		this.fileCheckboxes.clear();
 	}
+}
+
+/** Empty `target` and fill it with the entries of `source`, keeping its identity */
+function replaceContents<K, V>(target: Map<K, V>, source: Map<K, V>) {
+	target.clear();
+	source.forEach((value, key) => target.set(key, value));
 }
