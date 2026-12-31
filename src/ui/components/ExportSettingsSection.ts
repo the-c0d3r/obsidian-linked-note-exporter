@@ -47,7 +47,7 @@ export class ExportSettingsSection {
 			cls: "collapsible-content",
 			attr: { id: "settings-content" },
 		});
-		const settingsGroup = content.createEl("div", {
+		const settingsGroup = content.createDiv({
 			cls: "settings-group settings-group-layout",
 		});
 
@@ -85,7 +85,7 @@ export class ExportSettingsSection {
 		this.linkDepthSlider.step = "1";
 		this.linkDepthSlider.value = this.context.currentLinkDepth.toString();
 
-		const linkDepthValue = rangeContainer.createEl("span");
+		const linkDepthValue = rangeContainer.createSpan();
 		linkDepthValue.textContent = this.context.currentLinkDepth.toString();
 
 		this.linkDepthSlider.oninput = (e) => {
@@ -148,7 +148,7 @@ export class ExportSettingsSection {
 	}
 
 	private createToggleButtons(container: HTMLElement) {
-		const grid = container.createEl("div", { cls: "toggle-grid" });
+		const grid = container.createDiv({ cls: "toggle-grid" });
 
 		const createToggleItem = (
 			label: string,
@@ -160,7 +160,7 @@ export class ExportSettingsSection {
 
 			const toggleWrapper = item.createDiv({ cls: "toggle-switch" });
 			if (defaultChecked) toggleWrapper.addClass("active");
-			toggleWrapper.createEl("div", { cls: "toggle-knob" });
+			toggleWrapper.createDiv({ cls: "toggle-knob" });
 
 			const input = toggleWrapper.createEl("input", {
 				type: "checkbox",

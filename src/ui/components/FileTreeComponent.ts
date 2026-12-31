@@ -115,14 +115,8 @@ export class FileTreeComponent {
 		_isLastChild: boolean,
 		_filterReason?: string,
 	) {
-		// Use inline style for opacity to guarantee it works
-		const itemStyle = isFiltered
-			? "opacity: 0.7;"
-			: "opacity: 1 !important;";
-
 		const item = container.createDiv({
 			cls: `file-tree-item${isFiltered ? " filtered" : ""}`,
-			attr: { style: itemStyle },
 		});
 
 		// Tree Indent - invisible spacer to maintain indentation
@@ -132,7 +126,7 @@ export class FileTreeComponent {
 		if (depth > 0) {
 			// Just add invisible spacers based on depth
 			for (let i = 0; i < depth; i++) {
-				const spacer = treeIndent.createEl("div", {
+				const spacer = treeIndent.createDiv({
 					cls: "tree-line tree-spacer",
 				});
 				spacer.textContent = "  "; // Invisible spacing
@@ -208,11 +202,9 @@ export class FileTreeComponent {
 			pathEl.empty();
 			parts.forEach((part) => {
 				if (regex.test(part)) {
-					pathEl.createEl("span", {
+					pathEl.createSpan({
 						text: part,
-						attr: {
-							style: "color: var(--text-error) !important; font-weight: 600;",
-						},
+						cls: "tag-ignored",
 					});
 				} else {
 					pathEl.createSpan({ text: part });

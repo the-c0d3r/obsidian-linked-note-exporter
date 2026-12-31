@@ -4,7 +4,6 @@ import type { ExportModalResult, ExportTarget, FilteredFile } from "../types";
 import { LinkExtractor } from "../utils/link-extractor";
 import { FilterUtils } from "../utils/filter-utils";
 import { HeaderHierarchy } from "../utils/header-hierarchy";
-import { injectExportModalStyles } from "./styles/ExportModalStyles";
 import { FileTreeComponent } from "./components/FileTreeComponent";
 import { ExportSettingsSection } from "./components/ExportSettingsSection";
 import { ExportService } from "../utils/export-service";
@@ -99,8 +98,6 @@ export class ExportConfirmationModal extends Modal {
 		contentEl.empty();
 		contentEl.addClass("export-modal-root");
 
-		injectExportModalStyles();
-
 		this.createHeader();
 		this.createSourceInfo();
 
@@ -154,7 +151,6 @@ export class ExportConfirmationModal extends Modal {
 	private createButtons() {
 		const buttonContainer = this.contentEl.createDiv({
 			cls: "modal-button-container",
-			attr: { style: "margin-top: 20px;" },
 		});
 
 		const cancelButton = buttonContainer.createEl("button", {
@@ -163,48 +159,49 @@ export class ExportConfirmationModal extends Modal {
 		cancelButton.addEventListener("click", () => this.close());
 
 		const exportButton = buttonContainer.createEl("button", {
-			cls: "mod-cta",
+			cls: "mod-cta export-button",
 			text: "Export",
-			attr: {
-				style: "background-color: #7c4dff; color: white; border: none;",
-			},
 		});
 
-		exportButton.addEventListener("click", async () => {
-			// IMPORTANT: showDirectoryPicker must be called directly in the click handler
-			// to preserve the transient user activation context required by the File System Access API.
-			// Moving this call outside the click handler (e.g., after awaiting a modal) causes
-			// DOMException on Windows: "The request is not allowed by the user agent or the platform"
-			let target: ExportTarget | null = null;
-			try {
-				target = await this.exportService.showDirectoryPicker();
-			} catch (error) {
-				// console.error removed for compliance
-				new Notice(
-					`Failed to open directory picker: ${error.message}`,
-					5000,
-				);
-				return; // Don't close modal on error
-			}
-
-			if (!target) {
-				// User cancelled directory selection, keep modal open
-				return;
-			}
-
-			this.resolve({
-				confirmed: true,
-				createZip: this.settingsSection.zipToggle.checked,
-				keepFolderStructure:
-					this.settingsSection.keepFolderStructureToggle.checked,
-				useHeaderHierarchy:
-					this.settingsSection.useHeaderHierarchyToggle.checked,
-				selectedFiles: this.getSelectedFiles(),
-				headerMap: this.settingsSection.headerMap,
-				target,
-			});
-			this.close();
+		exportButton.addEventListener("click", () => {
+			void this.handleExportClick();
 		});
+	}
+
+	private async handleExportClick() {
+		// IMPORTANT: showDirectoryPicker must be called directly in the click handler
+		// to preserve the transient user activation context required by the File System Access API.
+		// Moving this call outside the click handler (e.g., after awaiting a modal) causes
+		// DOMException on Windows: "The request is not allowed by the user agent or the platform"
+		let target: ExportTarget | null = null;
+		try {
+			target = await this.exportService.showDirectoryPicker();
+		} catch (error) {
+			// console.error removed for compliance
+			new Notice(
+				`Failed to open directory picker: ${error instanceof Error ? error.message : String(error)}`,
+				5000,
+			);
+			return; // Don't close modal on error
+		}
+
+		if (!target) {
+			// User cancelled directory selection, keep modal open
+			return;
+		}
+
+		this.resolve({
+			confirmed: true,
+			createZip: this.settingsSection.zipToggle.checked,
+			keepFolderStructure:
+				this.settingsSection.keepFolderStructureToggle.checked,
+			useHeaderHierarchy:
+				this.settingsSection.useHeaderHierarchyToggle.checked,
+			selectedFiles: this.getSelectedFiles(),
+			headerMap: this.settingsSection.headerMap,
+			target,
+		});
+		this.close();
 	}
 
 	private updateSourceInfo() {

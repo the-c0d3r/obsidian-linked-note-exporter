@@ -252,7 +252,9 @@ export class ExportService {
 		content: string | ArrayBuffer | Blob,
 	): Promise<void> {
 		// Inline require to avoid bundling Node-only modules in the browser build
+		// eslint-disable-next-line @typescript-eslint/no-require-imports -- Node-only module, loaded lazily so the mobile build never resolves it
 		const fs = require("fs/promises");
+		// eslint-disable-next-line @typescript-eslint/no-require-imports -- Node-only module, loaded lazily so the mobile build never resolves it
 		const path = require("path");
 		const outputPath = path.join(
 			targetDirPath,
@@ -342,9 +344,10 @@ export class ExportService {
 
 	private getElectronDialog(): ElectronDialog | null {
 		try {
+			// eslint-disable-next-line @typescript-eslint/no-require-imports -- Node-only module, loaded lazily so the mobile build never resolves it
 			const electron = require("electron");
 			return electron.remote?.dialog ?? null;
-		} catch (_error) {
+		} catch {
 			return null;
 		}
 	}
