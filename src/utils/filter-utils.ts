@@ -51,7 +51,9 @@ export class FilterUtils {
 		const cache = app.metadataCache.getFileCache(file);
 		if (!cache) return [];
 
-		const frontmatterTags = this.normalizeTags(cache.frontmatter?.tags);
+		const frontmatterTags = this.normalizeTags(
+			cache.frontmatter?.tags as string | string[] | undefined,
+		);
 
 		// Get inline tags
 		const inlineTags = (cache.tags ?? []).map((t) => t.tag);

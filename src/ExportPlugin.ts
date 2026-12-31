@@ -16,7 +16,7 @@ export default class ExportPlugin extends Plugin {
 		this.settings = Object.assign(
 			{},
 			DEFAULT_SETTINGS,
-			await this.loadData(),
+			(await this.loadData()) as Partial<ExportPluginSettings> | null,
 		);
 
 		// Initialize export service
@@ -91,7 +91,12 @@ export default class ExportPlugin extends Plugin {
 			);
 		} catch (error) {
 			console.error("Export request failed:", error);
-			new Notice(`Export failed: ${error.message}`, 5000);
+			new Notice(
+				`Export failed: ${
+					error instanceof Error ? error.message : String(error)
+				}`,
+				5000,
+			);
 		}
 	}
 

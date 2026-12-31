@@ -50,7 +50,12 @@ export class ExportService {
 			new Notice(`Successfully exported ${files.length} files!`);
 		} catch (error) {
 			console.error("Export failed:", error);
-			new Notice(`Export failed: ${error.message}`, 5000);
+			new Notice(
+				`Export failed: ${
+					error instanceof Error ? error.message : String(error)
+				}`,
+				5000,
+			);
 		}
 	}
 
@@ -189,9 +194,9 @@ export class ExportService {
 	): Promise<void> {
 		// Inline require to avoid bundling Node-only modules in the browser build
 		// eslint-disable-next-line @typescript-eslint/no-require-imports -- Node-only module, loaded lazily so the mobile build never resolves it
-		const fs = require("fs/promises");
+		const fs = require("fs/promises") as typeof import("fs/promises");
 		// eslint-disable-next-line @typescript-eslint/no-require-imports -- Node-only module, loaded lazily so the mobile build never resolves it
-		const path = require("path");
+		const path = require("path") as typeof import("path");
 		const outputPath = path.join(
 			targetDirPath,
 			...filePath.split("/").filter(Boolean),
@@ -270,7 +275,7 @@ export class ExportService {
 				handle,
 			};
 		} catch (error) {
-			if (error.name === "AbortError") {
+			if (error instanceof Error && error.name === "AbortError") {
 				// User cancelled the directory picker
 				return null;
 			}
@@ -281,7 +286,9 @@ export class ExportService {
 	private getElectronDialog(): ElectronDialog | null {
 		try {
 			// eslint-disable-next-line @typescript-eslint/no-require-imports -- Node-only module, loaded lazily so the mobile build never resolves it
-			const electron = require("electron");
+			const electron = require("electron") as {
+				remote?: { dialog?: ElectronDialog };
+			};
 			return electron.remote?.dialog ?? null;
 		} catch {
 			return null;

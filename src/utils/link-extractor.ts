@@ -68,7 +68,7 @@ export class LinkExtractor {
 	static extractCanvasLinks(content: string): string[] {
 		const links = new Set<string>();
 		try {
-			const canvasData = JSON.parse(content);
+			const canvasData = JSON.parse(content) as { nodes?: unknown };
 			if (!canvasData.nodes || !Array.isArray(canvasData.nodes)) {
 				return [];
 			}

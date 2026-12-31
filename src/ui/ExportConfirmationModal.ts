@@ -75,8 +75,8 @@ export class ExportConfirmationModal extends Modal {
 			backlinksSet: this.backlinksSet,
 			getIgnoreFolders: () => this.getIgnoreFolders(),
 			getIgnoreTags: () => this.getIgnoreTags(),
-			updateSelectedCount: this.updateSelectedCount.bind(this),
-			updateSourceInfo: this.updateSourceInfo.bind(this),
+			updateSelectedCount: () => this.updateSelectedCount(),
+			updateSourceInfo: () => this.updateSourceInfo(),
 		});
 	}
 
