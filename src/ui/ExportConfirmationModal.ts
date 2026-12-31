@@ -182,7 +182,16 @@ export class ExportConfirmationModal extends Modal {
 			return;
 		}
 
-		const headerMap = await this.buildHeaderMap();
+		let headerMap: Map<string, string[][]>;
+		try {
+			headerMap = await this.buildHeaderMap();
+		} catch (error) {
+			new Notice(
+				`Export failed: ${error instanceof Error ? error.message : String(error)}`,
+				5000,
+			);
+			return; // Don't close modal on error
+		}
 
 		this.resolve({
 			createZip: this.settingsSection.zipToggle.checked,
