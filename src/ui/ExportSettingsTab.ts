@@ -1,5 +1,6 @@
 import { PluginSettingTab, Setting, App } from "obsidian";
 import { DEFAULT_SETTINGS } from "../utils/constants";
+import { FilterUtils } from "../utils/filter-utils";
 import ExportPlugin from "../ExportPlugin";
 
 export class ExportSettingsTab extends PluginSettingTab {
@@ -112,10 +113,8 @@ export class ExportSettingsTab extends PluginSettingTab {
 					.setPlaceholder("e.g., Templates, Archive")
 					.setValue(this.plugin.settings.ignoreFolders.join(", "))
 					.onChange(async (value) => {
-						this.plugin.settings.ignoreFolders = value
-							.split(",")
-							.map((s) => s.trim())
-							.filter(Boolean);
+						this.plugin.settings.ignoreFolders =
+							FilterUtils.parseList(value);
 						await this.plugin.saveSettings();
 					}),
 			);
@@ -131,10 +130,8 @@ export class ExportSettingsTab extends PluginSettingTab {
 					.setPlaceholder("e.g., #draft, #personal/*")
 					.setValue(this.plugin.settings.ignoreTags.join(", "))
 					.onChange(async (value) => {
-						this.plugin.settings.ignoreTags = value
-							.split(",")
-							.map((s) => s.trim())
-							.filter(Boolean);
+						this.plugin.settings.ignoreTags =
+							FilterUtils.parseList(value);
 						await this.plugin.saveSettings();
 					}),
 			);

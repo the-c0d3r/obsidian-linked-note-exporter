@@ -9,19 +9,23 @@ export interface FileTreeContext {
 	getFileCheckboxes: () => Map<string, HTMLInputElement>;
 	getChildrenMap: () => Map<string, Set<string>>;
 	getBacklinksSet: () => Set<string>;
-	getIgnoreFoldersInput: () => HTMLInputElement;
-	getIgnoreTagsInput: () => HTMLInputElement;
+	getIgnoreFolders: () => string[];
+	getIgnoreTags: () => string[];
 	updateSelectedCount: () => void;
 	updateSourceInfo: () => void;
 }
 
 export class FileTreeComponent {
 	private visitedPaths = new Set<string>();
+	private ignoreFolders: string[] = [];
+	private ignoreTags: string[] = [];
 
 	constructor(private context: FileTreeContext) {}
 
 	render(container: HTMLElement, sourceFile: TFile) {
 		this.visitedPaths.clear();
+		this.ignoreFolders = this.context.getIgnoreFolders();
+		this.ignoreTags = this.context.getIgnoreTags();
 		this.renderTreeRecursive(container, sourceFile.path, 0);
 		this.context.updateSourceInfo();
 	}
@@ -150,13 +154,7 @@ export class FileTreeComponent {
 
 		// File path - highlight matching folder in red if filtered
 		const pathEl = details.createDiv({ cls: "file-path" });
-		const ignoreFolders =
-			this.context
-				.getIgnoreFoldersInput()
-				?.value.split(",")
-				.map((f) => f.trim())
-				.filter((f) => f) || [];
-		const matchingFolder = ignoreFolders.find(
+		const matchingFolder = this.ignoreFolders.find(
 			(folder) =>
 				file.path === folder || file.path.startsWith(folder + "/"),
 		);
@@ -187,17 +185,10 @@ export class FileTreeComponent {
 		const tags = FilterUtils.getFileTags(file, this.context.app);
 		if (tags.length > 0) {
 			const tagContainer = wrapper.createDiv({ cls: "file-tags" });
-			const ignoreTags =
-				this.context
-					.getIgnoreTagsInput()
-					?.value.split(",")
-					.map((t) => t.trim())
-					.filter((t) => t) || [];
-
 			tags.forEach((tag) => {
 				const tagEl = tagContainer.createSpan({ cls: "tag", text: tag });
 				// Use FileUtils for reliable matching (handles wildcards like /*)
-				if (isFiltered && FilterUtils.matchesIgnore(tag, ignoreTags)) {
+				if (isFiltered && FilterUtils.matchesIgnore(tag, this.ignoreTags)) {
 					tagEl.addClass("tag-ignored");
 				}
 			});

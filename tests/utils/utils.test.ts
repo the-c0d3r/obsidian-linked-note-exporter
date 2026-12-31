@@ -348,6 +348,22 @@ describe("sanitizeHeaderPath", () => {
 	});
 });
 
+describe("parseList", () => {
+	it("should split, trim and drop empty entries", () => {
+		expect(FilterUtils.parseList(" Templates, Archive ,, #draft ,")).toEqual([
+			"Templates",
+			"Archive",
+			"#draft",
+		]);
+	});
+
+	it("should return an empty list for empty or missing input", () => {
+		expect(FilterUtils.parseList("")).toEqual([]);
+		expect(FilterUtils.parseList("  ,  ")).toEqual([]);
+		expect(FilterUtils.parseList(undefined)).toEqual([]);
+	});
+});
+
 describe("normalizeTags", () => {
 	it("should handle undefined", () => {
 		expect(FilterUtils.normalizeTags(undefined)).toEqual([]);
