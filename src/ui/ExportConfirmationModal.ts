@@ -16,7 +16,6 @@ export class ExportConfirmationModal extends Modal {
 	private filteredFiles: Map<string, FilteredFile>;
 	private fileCheckboxes: Map<string, HTMLInputElement>;
 	private plugin: ExportPlugin;
-	private headerMap: Map<string, string[][]>;
 	private parentMap: Map<string, Set<string>>;
 	private depthMap: Map<string, number>;
 	private childrenMap: Map<string, Set<string>>;
@@ -47,7 +46,6 @@ export class ExportConfirmationModal extends Modal {
 		this.plugin = plugin;
 		this.exportService = exportService;
 		this.fileCheckboxes = new Map();
-		this.headerMap = new Map();
 		this.parentMap = new Map();
 		this.depthMap = new Map();
 		this.childrenMap = new Map();
@@ -70,10 +68,6 @@ export class ExportConfirmationModal extends Modal {
 			defaultkeepFolderStructureSetting: folders,
 			defaultUseHeaderHierarchy: headers,
 			defaultIncludeBacklinks: plugin.settings.includeBacklinks,
-			filesToExport: this.filesToExport,
-			parentMap: this.parentMap,
-			depthMap: this.depthMap,
-			sourceFile: this.sourceFile,
 			onSettingsChanged: () => this.refreshFileList(),
 		});
 
@@ -193,6 +187,8 @@ export class ExportConfirmationModal extends Modal {
 			return;
 		}
 
+		const headerMap = await this.buildHeaderMap();
+
 		this.resolve({
 			createZip: this.settingsSection.zipToggle.checked,
 			keepFolderStructure:
@@ -200,10 +196,24 @@ export class ExportConfirmationModal extends Modal {
 			useHeaderHierarchy:
 				this.settingsSection.useHeaderHierarchyToggle.checked,
 			selectedFiles: this.getSelectedFiles(),
-			headerMap: this.settingsSection.headerMap,
+			headerMap,
 			target,
 		});
 		this.close();
+	}
+
+	/** Which header folder(s) each exported file goes under; empty unless header grouping is on */
+	private async buildHeaderMap(): Promise<Map<string, string[][]>> {
+		if (!this.settingsSection.useHeaderHierarchyToggle.checked) {
+			return new Map();
+		}
+		return HeaderHierarchy.buildHeaderHierarchyAsync(
+			this.sourceFile,
+			this.plugin.app,
+			Array.from(this.filesToExport.values()),
+			this.parentMap,
+			this.depthMap,
+		);
 	}
 
 	private updateSourceInfo() {
@@ -382,18 +392,5 @@ export class ExportConfirmationModal extends Modal {
 		allFilesToCopy.forEach((value, key) =>
 			this.filesToExport.set(key, value),
 		);
-
-		if (this.settingsSection.useHeaderHierarchyToggle?.checked) {
-			this.settingsSection.headerMap =
-				await HeaderHierarchy.buildHeaderHierarchyAsync(
-					this.sourceFile,
-					this.plugin.app,
-					Array.from(this.filesToExport.values()),
-					this.parentMap,
-					this.depthMap,
-				);
-		} else {
-			this.settingsSection.headerMap = new Map();
-		}
 	}
 }
