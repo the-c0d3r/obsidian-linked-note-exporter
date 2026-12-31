@@ -69,7 +69,7 @@ export default class ExportPlugin extends Plugin {
 			// to preserve the transient user activation context required by the File System Access API.
 			const result = await this.showExportModal(sourceFile);
 
-			if (!result.confirmed || !result.target) {
+			if (!result) {
 				return; // User cancelled
 			}
 
@@ -94,7 +94,7 @@ export default class ExportPlugin extends Plugin {
 	 */
 	private async showExportModal(
 		sourceFile: TFile,
-	): Promise<ExportModalResult> {
+	): Promise<ExportModalResult | null> {
 		return new Promise((resolve) => {
 			const modal = new ExportConfirmationModal(
 				this.app,

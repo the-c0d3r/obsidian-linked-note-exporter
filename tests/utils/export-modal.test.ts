@@ -1,4 +1,4 @@
-import { TFile } from "obsidian";
+import { Notice, TFile } from "obsidian";
 import { ExportConfirmationModal } from "../../src/ui/ExportConfirmationModal";
 import { HeaderHierarchy } from "../../src/utils/header-hierarchy";
 
@@ -40,6 +40,7 @@ function headingsOf(content: string) {
 function createModal(
 	notes: Record<string, string>,
 	options: { linkDepth: number; headerGroups: boolean },
+	resolve: (value: any) => void = jest.fn(),
 ) {
 	const files = new Map<string, TFile>();
 	for (const path of Object.keys(notes)) files.set(path, makeFile(path));
@@ -76,7 +77,7 @@ function createModal(
 		false,
 		false,
 		options.headerGroups,
-		jest.fn(),
+		resolve,
 		plugin as any,
 		{} as any,
 	);
@@ -251,5 +252,84 @@ describe("ExportConfirmationModal traversal", () => {
 
 			expect(modal.settingsSection.headerMap.size).toBe(0);
 		});
+	});
+});
+
+describe("ExportConfirmationModal result", () => {
+	const target = { type: "local", path: "/tmp/out" } as const;
+
+	/** A modal whose directory picker answers with `pickerResult` */
+	function createExportModal(pickerResult: () => Promise<any>) {
+		let resolveResult!: (value: any) => void;
+		const result = new Promise<any>((resolve) => {
+			resolveResult = resolve;
+		});
+		const resolve = jest.fn((value) => resolveResult(value));
+		const { modal } = createModal(
+			{ "source.md": "" },
+			{ linkDepth: 0, headerGroups: false },
+			resolve,
+		);
+		modal.exportService = { showDirectoryPicker: jest.fn(pickerResult) };
+		modal.contentEl = { empty: jest.fn() };
+		// Closing the real modal calls onClose
+		modal.close = jest.fn(() => modal.onClose());
+		modal.settingsSection.zipToggle = { checked: true };
+		modal.settingsSection.keepFolderStructureToggle = { checked: false };
+		modal.settingsSection.useHeaderHierarchyToggle = { checked: true };
+		return { modal, resolve, result };
+	}
+
+	it("resolves with the chosen options and directory when Export is clicked", async () => {
+		const { modal, resolve, result } = createExportModal(async () => target);
+		modal.settingsSection.headerMap = new Map([["a.md", [["Section A"]]]]);
+
+		await modal.handleExportClick();
+
+		expect(await result).toEqual({
+			createZip: true,
+			keepFolderStructure: false,
+			useHeaderHierarchy: true,
+			selectedFiles: [],
+			headerMap: new Map([["a.md", [["Section A"]]]]),
+			target,
+		});
+		// Closing the modal after the export must not overwrite that result
+		expect(modal.close).toHaveBeenCalled();
+		expect(resolve).toHaveBeenCalledTimes(2);
+		expect(resolve.mock.calls[0][0]).not.toBeNull();
+	});
+
+	it("resolves null when the modal is closed without exporting", async () => {
+		const { modal, result } = createExportModal(async () => target);
+
+		modal.onClose();
+
+		expect(await result).toBeNull();
+	});
+
+	it("keeps the modal open when the directory picker is cancelled", async () => {
+		const { modal, resolve } = createExportModal(async () => null);
+
+		await modal.handleExportClick();
+
+		expect(resolve).not.toHaveBeenCalled();
+		expect(modal.close).not.toHaveBeenCalled();
+	});
+
+	it("keeps the modal open and shows a notice when the picker fails", async () => {
+		(Notice as unknown as jest.Mock).mockClear();
+		const { modal, resolve } = createExportModal(async () => {
+			throw new Error("denied");
+		});
+
+		await modal.handleExportClick();
+
+		expect(Notice).toHaveBeenCalledWith(
+			"Failed to open directory picker: denied",
+			5000,
+		);
+		expect(resolve).not.toHaveBeenCalled();
+		expect(modal.close).not.toHaveBeenCalled();
 	});
 });
