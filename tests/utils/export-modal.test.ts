@@ -465,6 +465,23 @@ describe("ExportConfirmationModal result", () => {
 	});
 });
 
+describe("ExportConfirmationModal export failure", () => {
+	it("keeps the modal open and shows a notice when the header map cannot be built", async () => {
+		(Notice as unknown as jest.Mock).mockClear();
+		const { modal, resolve } = createModal(
+			{ "source.md": "# A\n[[a]]", "a.md": "" },
+			{ linkDepth: 1, headerGroups: true },
+		);
+		modal.buildHeaderMap = jest.fn().mockRejectedValue(new Error("read failed"));
+
+		await modal.handleExportClick();
+
+		expect(Notice).toHaveBeenCalledWith("Export failed: read failed", 5000);
+		expect(resolve).not.toHaveBeenCalled();
+		expect(modal.close).not.toHaveBeenCalled();
+	});
+});
+
 describe("ExportConfirmationModal initial toggles", () => {
 	const notes = { "source.md": "" };
 
