@@ -1,3 +1,4 @@
+import { remote } from "electron";
 import * as fs from "fs/promises";
 import * as path from "path";
 import { TFile, Notice, App, Platform } from "obsidian";
@@ -233,7 +234,7 @@ export class ExportService {
 	private async openDirectoryPicker(): Promise<ExportTarget | null> {
 		try {
 			if (Platform.isDesktopApp) {
-				const electronDialog = await this.getElectronDialog();
+				const electronDialog = this.getElectronDialog();
 				if (electronDialog) {
 					const result = await electronDialog.showOpenDialog({
 						properties: ["openDirectory", "createDirectory"],
@@ -280,12 +281,7 @@ export class ExportService {
 		}
 	}
 
-	private async getElectronDialog(): Promise<ElectronDialog | null> {
-		try {
-			const electron = await import("electron");
-			return electron.remote?.dialog ?? null;
-		} catch {
-			return null;
-		}
+	private getElectronDialog(): ElectronDialog | null {
+		return remote?.dialog ?? null;
 	}
 }

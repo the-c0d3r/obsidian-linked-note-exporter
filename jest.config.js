@@ -5,5 +5,6 @@ module.exports = {
 	testPathIgnorePatterns: ["/node_modules/", "/tests/e2e/"],
 	moduleNameMapper: {
 		"^obsidian$": "<rootDir>/__mocks__/obsidian.ts",
+		"^electron$": "<rootDir>/__mocks__/electron.ts",
 	},
 };
