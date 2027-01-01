@@ -10,6 +10,10 @@ jobs:
         runs-on: ubuntu-latest
         permissions:
             contents: write
+            # Artifact attestations: sign and store build provenance
+            id-token: write
+            attestations: write
+            artifact-metadata: write
         steps:
             - uses: actions/checkout@v4
 
@@ -22,6 +26,14 @@ jobs:
               run: |
                   npm ci
                   npm run build
+
+            - name: Attest release assets
+              uses: actions/attest@v4
+              with:
+                  subject-path: |
+                      main.js
+                      manifest.json
+                      styles.css
 
             - name: Create release
               env:
