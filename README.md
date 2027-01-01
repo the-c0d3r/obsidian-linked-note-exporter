@@ -3,6 +3,8 @@
 ![Build Status](https://github.com/the-c0d3r/obsidian-linked-note-exporter/actions/workflows/test.yml/badge.svg)
 ![Obsidian Downloads](https://img.shields.io/badge/dynamic/json?label=downloads&query=$["linked-note-exporter"].downloads&url=https%3A%2F%2Fraw.githubusercontent.com%2Fobsidianmd%2Fobsidian-releases%2Fmaster%2Fcommunity-plugin-stats.json&logo=obsidian&color=%23483699)
 ![Version](https://img.shields.io/github/v/release/the-c0d3r/obsidian-linked-note-exporter?label=version)
+![Min Obsidian](https://img.shields.io/badge/dynamic/json?label=obsidian&query=%24.minAppVersion&url=https%3A%2F%2Fraw.githubusercontent.com%2Fthe-c0d3r%2Fobsidian-linked-note-exporter%2Fmaster%2Fmanifest.json&prefix=%E2%89%A5%20&color=7c3aed)
+![License](https://img.shields.io/github/license/the-c0d3r/obsidian-linked-note-exporter)
 
 ![Linked Note Exporter banner](assets/banner.png)
 
