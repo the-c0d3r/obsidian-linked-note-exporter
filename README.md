@@ -48,6 +48,14 @@ Here is what the different options do:
 -   **Include Backlinks**: Also export notes that link _to_ this note (the "What links here" notes).
 -   **Ignore Folders/Tags**: Tell the exporter to skip certain files, like your daily journal or private templates.
 
+## Files Outside Your Vault
+
+Exporting means creating files outside your vault, so the plugin writes to the folder you pick when you click **Export**:
+
+-   It only reads notes and attachments from your vault.
+-   It only writes inside the folder you choose: the exported notes and attachments, or `export.zip`. It never writes anywhere else, even if a heading or file name looks like a path.
+-   On desktop, it uses your system's folder picker and the Node.js file system to write those files.
+
 ## Installation
 
 1.  Open Obsidian **Settings**.
