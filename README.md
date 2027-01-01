@@ -102,8 +102,7 @@ Linked Note Exporter - Comprehensive Tests
    ✓ Scenario 16: Maintain Folders and Header Groups switch each other off
    ✓ Scenario 17: File list shows counts, icons and backlinks
    ✓ Scenario 18: Settings tab shows, saves and resets the settings
-   ✓ Scenario 19: Desktop folder picker - Electron dialog is available
-19 passing
+18 passing
 ```
 
 Run unit test

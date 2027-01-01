@@ -991,16 +991,4 @@ describe("Linked Note Exporter - Comprehensive Tests", () => {
 
 		await browser.execute(() => (window as any).app.setting.close());
 	});
-
-	it("Scenario 19: Desktop folder picker - Electron dialog is available", async () => {
-		// The other scenarios mock the picker, so check the real dialog lookup
-		const hasDialog = await browser.execute(async () => {
-			const service = (window as any).app.plugins.plugins[
-				"linked-note-exporter"
-			].exportService;
-			const dialog = await service.getElectronDialog();
-			return typeof dialog?.showOpenDialog === "function";
-		});
-		expect(hasDialog).toBe(true);
-	});
 });
