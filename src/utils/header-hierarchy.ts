@@ -23,6 +23,9 @@ export class HeaderHierarchy {
 					clean = clean.substring(0, 100).trim();
 				}
 
+				// "." and ".." would point at the current or parent folder
+				if (clean === "." || clean === "..") clean = "";
+
 				return clean || "Untitled";
 			})
 			.join("/");

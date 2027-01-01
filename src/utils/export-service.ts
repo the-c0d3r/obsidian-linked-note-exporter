@@ -195,10 +195,22 @@ export class ExportService {
 		filePath: string,
 		content: string | ArrayBuffer | Blob,
 	): Promise<void> {
-		const outputPath = path.join(
-			targetDirPath,
+		const root = path.resolve(targetDirPath);
+		const outputPath = path.resolve(
+			root,
 			...filePath.split("/").filter(Boolean),
 		);
+		// Never write outside the folder the user picked
+		const relative = path.relative(root, outputPath);
+		if (
+			relative === ".." ||
+			relative.startsWith(`..${path.sep}`) ||
+			path.isAbsolute(relative)
+		) {
+			throw new Error(
+				`Refusing to write outside the export folder: ${filePath}`,
+			);
+		}
 		await fs.mkdir(path.dirname(outputPath), { recursive: true });
 
 		if (typeof content === "string") {

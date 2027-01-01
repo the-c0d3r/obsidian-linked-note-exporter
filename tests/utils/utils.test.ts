@@ -367,6 +367,11 @@ describe("sanitizeHeaderPath", () => {
 		const result = HeaderHierarchy.sanitizeHeaderPath(["  Header   1  "]);
 		expect(result).toBe("Header 1");
 	});
+
+	it("should turn '.' and '..' into Untitled so they never climb folders", () => {
+		const result = HeaderHierarchy.sanitizeHeaderPath([".", "..", " .. "]);
+		expect(result).toBe("Untitled/Untitled/Untitled");
+	});
 });
 
 describe("parseList", () => {

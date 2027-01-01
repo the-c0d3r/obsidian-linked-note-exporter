@@ -82,6 +82,37 @@ describe("ExportService export layout", () => {
 		return zip.files[name].async("string");
 	}
 
+	describe("writes stay inside the chosen folder", () => {
+		it("turns '.' and '..' headings into Untitled folders", async () => {
+			const target = path.join(tempDir, "target");
+			contents["Note.md"] = "n";
+
+			await service.exportFiles(
+				[makeFile("Note.md")],
+				{ type: "local", path: target },
+				{
+					useHeaderHierarchy: true,
+					headerMap: new Map([["Note.md", [["..", ".."]]]]),
+					sourceFileName: "Source",
+				},
+			);
+
+			expect(await listFiles(tempDir)).toEqual([
+				"target/Source/Untitled/Untitled/Note.md",
+			]);
+		});
+
+		it("refuses a path that resolves outside the folder", async () => {
+			const target = path.join(tempDir, "target");
+			await fs.mkdir(target);
+
+			await expect(
+				(service as any).writeLocalFile(target, "../escape.md", "x"),
+			).rejects.toThrow("outside the export folder");
+			expect(await listFiles(tempDir)).toEqual([]);
+		});
+	});
+
 	describe("plain files", () => {
 		it("flattens files into the target by default", async () => {
 			contents["Folder/A.md"] = "a";
