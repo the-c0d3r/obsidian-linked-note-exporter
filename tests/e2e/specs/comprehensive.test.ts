@@ -80,67 +80,31 @@ describe("Linked Note Exporter - Comprehensive Tests", () => {
 			);
 		});
 
-		// Mock the plugin directory picker so desktop e2e tests do not open a
-		// native OS dialog.
+		// Answer the native folder dialog with a folder per scenario inside the
+		// vault, so exports take the real desktop path: Electron's dialog, then
+		// Node fs writes. Only the OS window itself is skipped.
 		await browser.execute(() => {
 			const app = (window as any).app;
-			const plugin = app.plugins.plugins["linked-note-exporter"];
-
-			async function createMockDirHandle(dirPath: string): Promise<any> {
-				return {
-					kind: "directory",
-					name: dirPath.split("/").pop(),
-					getDirectoryHandle: async (name: string, opts: any) => {
-						const newPath = `${dirPath}/${name}`;
-						if (opts?.create) {
-							if (!(await app.vault.adapter.exists(newPath))) {
-								await app.vault.adapter.mkdir(newPath);
-							}
-						}
-						return createMockDirHandle(newPath);
-					},
-					getFileHandle: async (name: string, opts: any) => {
-						const filePath = `${dirPath}/${name}`;
-						return {
-							kind: "file",
-							name: name,
-							createWritable: async () => {
-								let data: any[] = [];
-								return {
-									write: async (chunk: any) => {
-										data.push(chunk);
-									},
-									close: async () => {
-										const blob = new Blob(data);
-										const arrayBuffer =
-											await blob.arrayBuffer();
-										await app.vault.adapter.writeBinary(
-											filePath,
-											arrayBuffer,
-										);
-									},
-								};
-							},
-						};
-					},
-				};
-			}
+			const { remote } = (window as any).require("electron");
 
 			(window as any).setScenario = (id: number) => {
 				(window as any).currentScenarioDir = `test-output-${id}`;
 			};
 
-			plugin.exportService.showDirectoryPicker = async () => {
-				const dirName =
-					(window as any).currentScenarioDir || "test-output-default";
-				if (!(await app.vault.adapter.exists(dirName))) {
-					await app.vault.adapter.mkdir(dirName);
-				}
-				return {
-					type: "file-system-access",
-					handle: await createMockDirHandle(dirName),
-				};
-			};
+			// remote stores the stub in the main process as a callback into this
+			// page. Keep a reference here too, or the page garbage-collects it and
+			// later dialog calls hang.
+			const stub = async () => ({
+				canceled: false,
+				filePaths: [
+					`${app.vault.adapter.getBasePath()}/${
+						(window as any).currentScenarioDir ||
+						"test-output-default"
+					}`,
+				],
+			});
+			(window as any).folderDialogStub = stub;
+			remote.dialog.showOpenDialog = stub;
 		});
 	});
 
